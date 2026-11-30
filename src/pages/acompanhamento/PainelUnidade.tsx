@@ -22,6 +22,8 @@ import {
   type RegistroForm,
 } from '../../lib/acompanhamento'
 import { carregarAcompanhamento, decidirPasso, salvarRegistro, type DadosAcompanhamento } from '../../lib/acompanhamentoApi'
+import { filaRede, linhasRede } from '../../lib/inicioRede'
+import { FilaPendencias } from '../inicio/FilaPendencias'
 import type { Unidade } from '../../types'
 import { ScoreSelo } from '../checklist/partes'
 import { ResultadoSelo } from '../auditoria/partes'
@@ -174,6 +176,7 @@ function PainelUnidade({ id }: { id: string }) {
     setForm({ ...form, passos: form.passos.map((p, j) => (j === i ? { ...p, ...parte } : p)) })
   }
 
+  const pendencias = unidade && dados ? filaRede(linhasRede([unidade], dados, agora), dados, agora) : []
   const f = dados?.fontes
   const registrosIndisponiveis = f?.registros === null || f?.passos === null
   const ultima = resumo?.auditoria.ultima ?? null
@@ -207,6 +210,7 @@ function PainelUnidade({ id }: { id: string }) {
               <Button variant="ghost" disabled={carregando} onClick={recarregar}>{carregando ? 'Recarregando…' : 'Tentar novamente'}</Button>
             </Aviso>
           ) : null}
+          <FilaPendencias itens={pendencias} carregando={carregando} parcial={fontesComFalha.length > 0} aoRecarregar={recarregar} />
           <CriteriosSaude />
 
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

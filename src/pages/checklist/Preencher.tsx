@@ -282,7 +282,7 @@ function FormularioChecklist({ user, modelo, periodo }: { user: Usuario; modelo:
       </fieldset>
       {erro ? <Aviso tom="erro"><p role="alert">{erro}</p></Aviso> : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 backdrop-blur lg:left-[272px]">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:left-[272px]">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <ScoreSelo score={totais.score} />
@@ -291,7 +291,7 @@ function FormularioChecklist({ user, modelo, periodo }: { user: Usuario; modelo:
             </span>
             <span aria-live="polite" className="text-xs text-ink-soft">{rascunho.status}</span>
           </div>
-          <Button type="button" onClick={() => void enviar()} disabled={enviando || descartando}>{enviando ? 'Enviando…' : 'Enviar checklist'}</Button>
+          <Button type="button" className="w-full sm:w-auto" onClick={() => void enviar()} disabled={enviando || descartando}>{enviando ? 'Enviando…' : 'Enviar checklist'}</Button>
         </div>
       </div>
     </>

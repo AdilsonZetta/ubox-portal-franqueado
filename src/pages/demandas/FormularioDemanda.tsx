@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Aviso, Button, Campo, inputClass } from '../../components/ui'
 import { AREAS, type Area } from '../../data/areas'
-import { PRIORIDADES_DEMANDA, type DadosDemanda, type Demanda, type DestinoDemanda, type PrioridadeDemanda } from '../../lib/demandas'
+import { PRIORIDADES_DEMANDA, prazoDeFormulario, type DadosDemanda, type Demanda, type DestinoDemanda, type PrioridadeDemanda } from '../../lib/demandas'
 import { criarDemandaUnidades, listarPessoasUnidades, salvarDemanda, type PessoaRede, type UnidadeDemanda } from '../../lib/demandasSupabase'
 import { mensagemErro } from '../../lib/errors'
 import { acaoDemandaClass, EstadoConsulta, PainelDemanda, type ConsultaDemandas, useConsultaDemandas } from './partes'
@@ -16,6 +16,9 @@ export function FormularioDemanda({ demanda, pessoas, unidades, fechar, aoSalvar
 }) {
   const [dados, setDados] = useState<DadosDemanda>(demanda ?? nova)
   const [erro, setErro] = useState('')
+  const [prazoTexto, setPrazoTexto] = useState(() => demanda?.prazo?.split('-').reverse().join('/') ?? '')
+  const [erroPrazo, setErroPrazo] = useState(false)
+  const prazoRef = useRef<HTMLInputElement>(null)
   const [ocupado, setOcupado] = useState(false)
   const emCurso = useRef(false)
   const [destino, setDestino] = useState<DestinoDemanda>(demanda?.destino ?? 'interna')
@@ -72,6 +75,12 @@ export function FormularioDemanda({ demanda, pessoas, unidades, fechar, aoSalvar
           setErro('Escolha uma área ou pelo menos uma pessoa responsável.')
           return
         }
+        const prazo = prazoDeFormulario(prazoTexto)
+        if (prazoTexto.trim() && !prazo) {
+          setErroPrazo(true)
+          prazoRef.current?.focus()
+          return
+        }
         const anexos = dados.anexos.map(({ nome, url }) => ({ nome: nome.trim(), url: url.trim() }))
         if (anexos.some(({ nome, url }) => !nome || !/^https:\/\/[^\s]+$/.test(url))) {
           setErro('Preencha o nome e um endereço HTTPS para cada link.')
@@ -82,10 +91,10 @@ export function FormularioDemanda({ demanda, pessoas, unidades, fechar, aoSalvar
         setErro('')
         try {
           if (paraUnidades && !demanda) {
-            await criarDemandaUnidades({ ...dados, anexos }, selecionadas, idsUnidade)
+            await criarDemandaUnidades({ ...dados, prazo, anexos }, selecionadas, idsUnidade)
             aoSalvar(null, selecionadas.length)
           } else {
-            const id = await salvarDemanda({ ...dados, anexos }, demanda?.id)
+            const id = await salvarDemanda({ ...dados, prazo, anexos }, demanda?.id)
             aoSalvar(demanda?.id ?? String(id))
           }
         } catch (falha) {
@@ -130,8 +139,16 @@ export function FormularioDemanda({ demanda, pessoas, unidades, fechar, aoSalvar
                 {Object.entries(PRIORIDADES_DEMANDA).map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
               </select>
             </Campo>
-            <Campo label="Prazo"><input name="prazo" className={inputClass} type="date" value={dados.prazo ?? ''}
-              onChange={(e) => alterar('prazo', e.target.value || null)} /></Campo>
+            <div>
+              <Campo label="Prazo"><input ref={prazoRef} name="prazo" className={inputClass} inputMode="numeric"
+                placeholder="DD/MM/AAAA" maxLength={10} value={prazoTexto} aria-invalid={erroPrazo || undefined}
+                aria-describedby={erroPrazo ? 'demanda-prazo-erro' : undefined} onChange={(evento) => {
+                  const digitos = evento.target.value.replace(/\D/g, '')
+                  setPrazoTexto([digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4, 8)].filter(Boolean).join('/'))
+                  setErroPrazo(false)
+                }} /></Campo>
+              {erroPrazo ? <p id="demanda-prazo-erro" role="alert" className="text-sm text-red-800">Informe uma data válida no formato DD/MM/AAAA.</p> : null}
+            </div>
           </div>
 
           <fieldset className="space-y-2 rounded-xl border border-line p-3">

@@ -5,7 +5,7 @@ const BUCKET = 'cliente-faciais'
 const VERSAO_CONSENTIMENTO = '2026-11-27-v1'
 export const STATUS_FACIAL = {
   pendente_envio: 'Pendente de envio ao terminal',
-  enviado: 'Enviada',
+  enviado: 'Enviada ao terminal',
   erro: 'Erro no envio',
 } as const
 

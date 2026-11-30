@@ -10,6 +10,16 @@ import { useAuth } from '../lib/auth'
 import { PEDIR_LINK_CLIENTE, type UnidadeLoginCliente } from '../lib/supabaseAuth'
 import { mensagemErro } from '../lib/errors'
 
+function erroFormulario(form: HTMLFormElement) {
+  const campo = form.querySelector<HTMLInputElement | HTMLSelectElement>('input:invalid, select:invalid')
+  if (!campo) return ''
+  campo.focus()
+  const rotulo = campo.labels?.[0]?.querySelector('span')?.textContent?.trim().toLocaleLowerCase('pt-BR')
+  if (campo.validity.typeMismatch && campo.type === 'email') return 'Informe um e-mail válido.'
+  if (campo.validity.tooShort && campo instanceof HTMLInputElement) return `Informe pelo menos ${campo.minLength} caracteres no campo ${rotulo || 'obrigatório'}.`
+  return rotulo ? `Preencha o campo ${rotulo}.` : 'Preencha os campos obrigatórios.'
+}
+
 function Moldura({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto] bg-surface md:grid-cols-2 md:grid-rows-1">
@@ -62,8 +72,13 @@ export function EntrarPage() {
   if (status === 'pending' || status === 'rejected') return <Navigate to="/aguardando" replace />
   if (status === 'incomplete') return <Navigate to="/completar" replace />
 
-  async function enviar(evento: FormEvent) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    const erroCampo = erroFormulario(evento.currentTarget)
+    if (erroCampo) {
+      setErro(erroCampo)
+      return
+    }
     setOcupado(true)
     setErro('')
     try {
@@ -95,8 +110,8 @@ export function EntrarPage() {
         <Button type="button" variant={cliente ? 'primary' : 'secondary'} aria-pressed={cliente} disabled={ocupado} onClick={() => trocarModo(true)}>Sou cliente</Button>
       </div>}
       <p className="mt-2 text-sm text-muted">{cliente ? 'Entre com seu CPF e a senha que você definiu.' : 'Use o e-mail cadastrado na franqueadora.'}</p>
-      <form onSubmit={enviar} className="mt-6 space-y-4">
-        {erro ? <Aviso tom="erro">{erro}</Aviso> : null}
+      <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
+        {erro ? <Aviso tom="erro"><span role="alert">{erro}</span></Aviso> : null}
         {cliente ? <Campo label="CPF">
           <input className={inputClass} inputMode="numeric" autoComplete="username" maxLength={14} disabled={ocupado} required value={cpf}
             onChange={(e) => { setCpf(e.target.value); setUnidades(null); setUnidadeId('') }} />
@@ -118,7 +133,10 @@ export function EntrarPage() {
       </form>
       {cliente ? <>
         <Button type="button" variant="ghost" className="mt-3" onClick={() => setAjudaCliente(true)}>Esqueci a senha</Button>
-        {ajudaCliente && <Aviso tom="info">{PEDIR_LINK_CLIENTE}</Aviso>}
+        {ajudaCliente && <Aviso tom="info">
+          <p>{PEDIR_LINK_CLIENTE}</p>
+          <a href="https://ubox.net.br/#unidades" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">Encontrar o contato da minha unidade</a>
+        </Aviso>}
       </> : <>
         <p className="mt-4 text-sm">
           <Link to="/recuperar" className="font-semibold text-brand">
@@ -144,8 +162,13 @@ export function CadastroPage() {
   if (status === 'ready') return <Navigate to="/" replace />
   if (status === 'pending' || status === 'rejected') return <Navigate to="/aguardando" replace />
 
-  async function enviar(evento: FormEvent) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    const erroCampo = erroFormulario(evento.currentTarget)
+    if (erroCampo) {
+      setErro(erroCampo)
+      return
+    }
     setOcupado(true)
     setErro('')
     try {
@@ -163,8 +186,8 @@ export function CadastroPage() {
     <Moldura>
       <h2 className="text-2xl font-bold">Criar conta</h2>
       <p className="mt-1 text-sm text-muted">A franqueadora aprova o acesso antes da biblioteca abrir.</p>
-      <form onSubmit={enviar} className="mt-6 space-y-4">
-        {erro ? <Aviso tom="erro">{erro}</Aviso> : null}
+      <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
+        {erro ? <Aviso tom="erro"><span role="alert">{erro}</span></Aviso> : null}
         <Campo label="Nome completo">
           <input className={inputClass} required minLength={2} value={form.nome} onChange={set('nome')} />
         </Campo>
@@ -202,8 +225,13 @@ export function RecuperarPage() {
   const [ok, setOk] = useState(false)
   const [ocupado, setOcupado] = useState(false)
 
-  async function enviar(evento: FormEvent) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    const erroCampo = erroFormulario(evento.currentTarget)
+    if (erroCampo) {
+      setErro(erroCampo)
+      return
+    }
     setOcupado(true)
     setErro('')
     try {
@@ -219,8 +247,8 @@ export function RecuperarPage() {
   return (
     <Moldura>
       <h2 className="text-2xl font-bold">Recuperar senha</h2>
-      <form onSubmit={enviar} className="mt-6 space-y-4">
-        {erro ? <div role="alert"><Aviso tom="erro">{erro}</Aviso></div> : null}
+      <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
+        {erro ? <div role="alert"><Aviso tom="erro"><span role="alert">{erro}</span></Aviso></div> : null}
         {ok ? <Aviso tom="ok">Enviamos o link de redefinição para o seu e-mail.</Aviso> : null}
         <Campo label="E-mail">
           <input className={inputClass} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -246,8 +274,13 @@ export function NovaSenhaPage() {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
-  async function enviar(evento: FormEvent) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    const erroCampo = erroFormulario(evento.currentTarget)
+    if (erroCampo) {
+      setErro(erroCampo)
+      return
+    }
     if (senha !== confirma) {
       setErro('As senhas não conferem.')
       return
@@ -267,8 +300,8 @@ export function NovaSenhaPage() {
     <Moldura>
       <h2 className="text-2xl font-bold">Criar sua senha</h2>
       <p className="mt-2 text-sm text-muted">Escolha a senha que você vai usar para entrar no portal.</p>
-      <form onSubmit={enviar} className="mt-6 space-y-4">
-        {erro ? <Aviso tom="erro">{erro}</Aviso> : null}
+      <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
+        {erro ? <Aviso tom="erro"><span role="alert">{erro}</span></Aviso> : null}
         <Campo label="Nova senha">
           <input className={inputClass} type="password" required minLength={6} autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
         </Campo>
@@ -314,8 +347,13 @@ export function CompletarPage() {
   if (status === 'signedOut') return <Navigate to="/entrar" replace />
   if (status === 'pending' || status === 'rejected') return <Navigate to="/aguardando" replace />
 
-  async function enviar(evento: FormEvent) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
+    const erroCampo = erroFormulario(evento.currentTarget)
+    if (erroCampo) {
+      setErro(erroCampo)
+      return
+    }
     try {
       await completarCadastro(form)
     } catch (falha) {
@@ -327,8 +365,8 @@ export function CompletarPage() {
     <Moldura>
       <h2 className="text-2xl font-bold">Concluir cadastro</h2>
       <p className="mt-1 text-sm text-muted">Sua conta existe, e o perfil da franquia ainda precisa ser gravado.</p>
-      <form onSubmit={enviar} className="mt-6 space-y-4">
-        {erro ? <Aviso tom="erro">{erro}</Aviso> : null}
+      <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
+        {erro ? <Aviso tom="erro"><span role="alert">{erro}</span></Aviso> : null}
         <Campo label="Nome">
           <input className={inputClass} required minLength={2} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
         </Campo>

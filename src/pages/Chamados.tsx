@@ -62,6 +62,8 @@ export function ChamadosPage() {
   const [abrindo, setAbrindo] = useState(false)
   const [confirmado, setConfirmado] = useState<string | null>(null)
   const tituloRef = useRef<HTMLInputElement>(null)
+  const descricaoRef = useRef<HTMLTextAreaElement>(null)
+  const anexosRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     if (alvo) {
@@ -220,20 +222,24 @@ export function ChamadosPage() {
       ) : (
         <form
           className="space-y-3 rounded-2xl border border-line bg-white p-4"
+          noValidate
           onSubmit={(evento) => {
             evento.preventDefault()
             if (!user || comoFranqueado || abrindo) return
             if (form.titulo.trim().length < 2) {
               setErro('Escreva um título com pelo menos 2 caracteres.')
+              tituloRef.current?.focus()
               return
             }
             if (form.descricao.trim().length < 2) {
-              setErro('Descreva o pedido (pelo menos 2 caracteres).')
+              setErro('Descreva o pedido com pelo menos 2 caracteres.')
+              descricaoRef.current?.focus()
               return
             }
             const anexos = form.links.split('\n').map((linha) => linha.trim()).filter(Boolean).map((url) => ({ nome: url, url }))
             if (anexos.some((anexo) => !anexo.url.startsWith('https://'))) {
               setErro('Cada anexo precisa ser um link que começa com https://')
+              anexosRef.current?.focus()
               return
             }
             setErro('')
@@ -260,13 +266,13 @@ export function ChamadosPage() {
                 {PRIORIDADES_CHAMADO.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
               </select>
             </Campo>
-            <Campo label="Descrição"><textarea className={inputClass} required rows={3} value={form.descricao} onChange={(evento) => setForm({ ...form, descricao: evento.target.value })} /></Campo>
+            <Campo label="Descrição"><textarea ref={descricaoRef} className={inputClass} required rows={3} value={form.descricao} onChange={(evento) => setForm({ ...form, descricao: evento.target.value })} /></Campo>
           </div>
           <Campo label="Anexos por link" hint="Um https:// por linha. Opcional.">
-            <textarea className={inputClass} rows={2} value={form.links} onChange={(evento) => setForm({ ...form, links: evento.target.value })} />
+            <textarea ref={anexosRef} className={inputClass} rows={2} value={form.links} onChange={(evento) => setForm({ ...form, links: evento.target.value })} />
           </Campo>
           {erro ? <Aviso tom="erro"><p role="alert">{erro}</p></Aviso> : null}
-          <Button type="submit" disabled={abrindo || comoFranqueado}>{abrindo ? 'Abrindo…' : erro ? 'Tentar abrir novamente' : 'Abrir chamado'}</Button>
+          <Button type="submit" className="w-full sm:w-auto" disabled={abrindo || comoFranqueado}>{abrindo ? 'Abrindo…' : erro ? 'Tentar abrir novamente' : 'Abrir chamado'}</Button>
         </form>
       )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">

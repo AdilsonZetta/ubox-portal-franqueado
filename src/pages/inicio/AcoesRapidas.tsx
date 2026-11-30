@@ -28,7 +28,7 @@ export function AcoesRapidas() {
 
   return (
     <section className="mt-6 space-y-3" aria-labelledby="acoes-inicio-titulo">
-      <h2 className="text-lg font-bold" id="acoes-inicio-titulo">Ações da unidade</h2>
+      <h2 className="text-lg font-bold" id="acoes-inicio-titulo">Atalhos da unidade</h2>
       {comoFranqueado ? <Aviso>Na simulação, os atalhos mostram as ações liberadas para a unidade. O andamento das tarefas fica oculto.</Aviso> : null}
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {acoes.map((acao) => {
@@ -51,7 +51,7 @@ export function AcoesRapidas() {
 }
 
 function Atalho({ to, children }: { to: string; children: ReactNode }) {
-  return <Link className="inline-block text-sm font-semibold text-brand-dark hover:underline" to={to}>{children}</Link>
+  return <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-dark hover:underline" to={to}>{children}</Link>
 }
 
 async function carregarRotinas(unidadeId: string) {

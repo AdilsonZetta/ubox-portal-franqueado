@@ -345,7 +345,7 @@ export function GestaoChecklistPage() {
         </section>
       ) : null}
 
-      {aba === 'pendencias' ? <PendenciasRede ehAdmin={ehAdmin} /> : null}
+      {aba === 'pendencias' ? <PendenciasRede ehAdmin={ehAdmin} unidade={params.get('unidade')} modelo={params.get('modelo')} aoLimpar={() => setParams({ aba: 'pendencias' })} /> : null}
       {abaVigencias ? <VigenciasUnidade dados={dados} unidades={fonteUnidades} agora={agora} /> : null}
       {aba === 'vigencias' && !VIGENCIA_DISPONIVEL ? <Aviso>Disponível apenas no backend Supabase.</Aviso> : null}
 
@@ -353,12 +353,15 @@ export function GestaoChecklistPage() {
   )
 }
 
-function PendenciasRede({ ehAdmin }: { ehAdmin: boolean }) {
+function PendenciasRede({ ehAdmin, unidade, modelo, aoLimpar }: {
+  ehAdmin: boolean; unidade: string | null; modelo: string | null; aoLimpar: () => void
+}) {
   const agora = useRelogioChecklist()
   const dados = useChecklist({ deMs: inicioPeriodo('diaria', agora) - 62 * DIA, maximo: 1000 }, true)
   const fonteUnidades = useUnidades(ehAdmin, dados.gestor, dados.execucoes)
-  const unidades = fonteUnidades.lista.filter((u) => u.checklist)
-  const recorrentes = dados.modelos.filter((m) => m.ativo && m.frequencia !== 'avulsa')
+  const unidades = fonteUnidades.lista.filter((u) => u.checklist && (!unidade || u.id === unidade))
+  const recorrentes = dados.modelos.filter((m) => m.ativo && m.frequencia !== 'avulsa'
+    && (!modelo || m.id === modelo) && (!unidade || modeloServeUnidade(m, unidade)))
   if (dados.carregando || fonteUnidades.carregando) return <Carregando texto="Calculando pendências…" />
   if (dados.erro || fonteUnidades.erro) return (
     <Aviso tom="erro">
@@ -366,10 +369,20 @@ function PendenciasRede({ ehAdmin }: { ehAdmin: boolean }) {
       <Button type="button" variant="secondary" className="mt-2" onClick={dados.erro ? dados.recarregar : fonteUnidades.recarregar}>Tentar novamente</Button>
     </Aviso>
   )
+  if ((unidade || modelo) && (!recorrentes.length || !unidades.length)) return (
+    <Vazio titulo="Pendência indisponível" texto="O checklist ou a unidade pode ter mudado."
+      acao={<Button type="button" variant="secondary" onClick={aoLimpar}>Ver todas as pendências</Button>} />
+  )
   if (!recorrentes.length) return <Vazio titulo="Nenhum checklist recorrente ativo" texto="Pendências e atrasos valem para checklists diários, semanais e mensais." />
   if (!unidades.length) return <Vazio titulo="Nenhuma unidade para acompanhar" texto="Libere o módulo Checklist para as unidades." />
   return (
     <section className="space-y-2">
+      {unidade || modelo ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold">{[unidade && unidades[0]?.nome, modelo && recorrentes[0]?.titulo].filter(Boolean).join(' · ')}</h2>
+          <Button type="button" variant="secondary" onClick={aoLimpar}>Ver todas as pendências</Button>
+        </div>
+      ) : null}
       <p className="text-sm text-muted">
         Quando há um primeiro vencimento, a rotina fica pendente até o fim desse dia se ainda não foi executada. No calendário regular, o atraso indica que faltou a execução no período anterior.
         {!ehAdmin && !VIGENCIA_DISPONIVEL ? ' Como equipe da franqueadora, você vê as unidades que já enviaram checklists.' : ''}

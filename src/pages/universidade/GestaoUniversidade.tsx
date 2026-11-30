@@ -64,6 +64,7 @@ export function GestaoUniversidadePage() {
   const [curso, setCurso] = useState<CursoEdicao | null>(null)
   const [prova, setProva] = useState<ProvaForm | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const [previa, setPrevia] = useState(false)
   const [unidadeFiltro, setUnidadeFiltro] = useState('')
 
   useEffect(() => {
@@ -104,6 +105,7 @@ export function GestaoUniversidadePage() {
     setOk('')
     setErro('')
     setSelecionado(id)
+    setPrevia(false)
     const atual = cursos.find((c) => c.id === id)
     setCurso(
       atual
@@ -141,7 +143,7 @@ export function GestaoUniversidadePage() {
     setErro('')
     try {
       await salvarCurso(user, { ...curso, id })
-      setOk('Curso salvo.')
+      setOk(curso.publicado ? 'Curso salvo e disponível para as unidades.' : 'Rascunho salvo.')
       setSelecionado(id)
       setCurso({ ...curso, id })
       setProva((p) => (p && !p.titulo.trim() ? { ...p, titulo: `Prova: ${curso.titulo.trim()}`.slice(0, 120), manualRetornoId: p.manualRetornoId || curso.aulas[0] || '' } : p))
@@ -188,6 +190,7 @@ export function GestaoUniversidadePage() {
   const mudarPergunta = (i: number, parcial: Partial<PerguntaEdicao>) =>
     setProva((p) => (p ? { ...p, perguntas: p.perguntas.map((q, j) => (j === i ? { ...q, ...parcial } : q)) } : p))
 
+  const publicados = cursos.filter((item) => item.publicado).length
   const unidades = resultados.filter((u) => !unidadeFiltro || u.unidadeId === unidadeFiltro)
 
   return (
@@ -225,6 +228,10 @@ export function GestaoUniversidadePage() {
       {aba === 'cursos' && !carregando && !erroCarga ? (
         <div className="grid gap-5 lg:grid-cols-[18rem_1fr]">
           <aside className="space-y-2">
+            <p className="flex flex-wrap gap-2 text-sm" aria-label="Situação da publicação">
+              <Selo tom="alerta">{cursos.length - publicados} rascunhos</Selo>
+              <Selo tom="lima">{publicados} publicados para as unidades</Selo>
+            </p>
             <Button type="button" variant="secondary" className="w-full" onClick={() => abrir('')}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Novo curso
             </Button>
@@ -292,7 +299,25 @@ export function GestaoUniversidadePage() {
                     </select>
                   ) : null}
                 </div>
-                <Button type="button" onClick={() => void gravarCurso()} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar curso'}</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" onClick={() => void gravarCurso()} disabled={salvando}>
+                    {salvando ? 'Salvando…' : curso.publicado && !cursos.find((item) => item.id === curso.id)?.publicado ? 'Publicar curso' : 'Salvar curso'}
+                  </Button>
+                  <Button type="button" variant="secondary" aria-expanded={previa} onClick={() => setPrevia((visivel) => !visivel)}>
+                    {previa ? 'Fechar prévia' : 'Pré-visualizar como franqueado'}
+                  </Button>
+                </div>
+                {previa ? (
+                  <section className="space-y-2 rounded-2xl border border-line bg-paper p-4" aria-label="Prévia para a unidade">
+                    <Selo tom={curso.publicado ? 'lima' : 'alerta'}>{curso.publicado ? 'Selecionado para publicação' : 'Rascunho · oculto para a unidade'}</Selo>
+                    <h3 className="font-bold">{curso.titulo || 'Curso sem título'}</h3>
+                    {curso.descricao ? <p className="whitespace-pre-wrap text-sm text-ink-soft">{curso.descricao}</p> : null}
+                    <ol className="list-inside list-decimal text-sm">
+                      {curso.aulas.map((id) => <li key={id}>{titulosTrilha.get(id) ?? 'Manual indisponível'}</li>)}
+                    </ol>
+                    <p className="text-sm text-muted">{provas.get(curso.id)?.publicado ? 'Prova disponível após as aulas.' : 'Prova ainda não publicada.'}</p>
+                  </section>
+                ) : null}
               </section>
 
               {curso.id && prova ? (

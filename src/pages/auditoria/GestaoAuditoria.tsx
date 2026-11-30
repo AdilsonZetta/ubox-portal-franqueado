@@ -75,6 +75,7 @@ export function GestaoAuditoriaPage() {
   const { user } = useAuth()
   const dados = useGestaoAuditoria()
   const [params, setParams] = useSearchParams()
+  const alvoAcao = params.get('acao')
   const aba = (Object.keys(ROTULO_ABA).includes(params.get('aba') ?? '') ? params.get('aba') : 'auditorias') as Aba
   const [filtroStatus, setFiltroStatus] = useState<StatusAuditoria | ''>('')
   const [filtroUnidade, setFiltroUnidade] = useState('')
@@ -95,7 +96,7 @@ export function GestaoAuditoriaPage() {
   const assinadas = dados.auditorias.filter((a) => a.status !== 'rascunho')
   const aprovadas = assinadas.filter((a) => a.resultado === 'aprovada').length
   const resumo = resumoAcoes(dados.acoes, Date.now())
-  const acoes = dados.acoes.filter((a) => !filtroAcao || a.status === filtroAcao)
+  const acoes = dados.acoes.filter((a) => alvoAcao ? a.id === alvoAcao : !filtroAcao || a.status === filtroAcao)
   const nomeUnidade = new Map(dados.auditorias.map((a) => [a.unidadeId, a.unidadeNome]))
 
   function mudarItem(i: number, parte: Partial<ModeloAuditoriaForm['itens'][number]>) {
@@ -313,6 +314,9 @@ export function GestaoAuditoriaPage() {
             <Indicador rotulo="Atrasadas" valor={resumo.atrasadas} alerta={resumo.atrasadas > 0} />
             <Indicador rotulo="Validadas" valor={resumo.validadas} />
           </div>
+          {alvoAcao ? (
+            <Button type="button" variant="secondary" onClick={() => setParams({ aba: 'acoes' })}>Ver todos os planos de ação</Button>
+          ) : (
           <label className="block max-w-xs space-y-1 text-sm">
             <span className="font-medium">Situação</span>
             <select className={inputClass} value={filtroAcao} onChange={(e) => setFiltroAcao(e.target.value as StatusAcao | '')}>
@@ -320,7 +324,8 @@ export function GestaoAuditoriaPage() {
               {STATUS_ACAO.map((s) => <option key={s} value={s}>{ROTULO_STATUS_ACAO[s]}</option>)}
             </select>
           </label>
-          {!acoes.length ? <Vazio titulo="Nada por aqui" texto="Os planos de ação nascem nas não conformidades de uma auditoria assinada." /> : null}
+          )}
+          {!acoes.length ? <Vazio titulo={alvoAcao ? 'Ação indisponível' : 'Nada por aqui'} texto="Os planos de ação nascem nas não conformidades de uma auditoria assinada." /> : null}
           <ul className="space-y-2">
             {acoes.map((a) => (
               <li key={a.id} className="rounded-2xl border border-line bg-white p-4 shadow-sm">

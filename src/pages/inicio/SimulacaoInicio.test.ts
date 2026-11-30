@@ -130,7 +130,7 @@ it('pede uma unidade, mostra somente suas ações e volta à visão da franquead
 })
 
 it.each([
-  ['franqueado', 'Painel da unidade'],
+  ['franqueado', 'Hoje na minha unidade'],
   ['equipe_franqueado', 'Meu dia'],
   ['equipe_franqueadora', 'Visão da rede'],
 ] as const)('mostra a visão de %s', async (papel, titulo) => {
@@ -141,6 +141,7 @@ it.each([
   try {
     await act(async () => raiz.render(createElement(MemoryRouter, null, createElement(VisaoProvider, { children: createElement(ModulosPage) }))))
     expect(container.querySelector('#painel-inicial-titulo')?.textContent).toBe(titulo)
+    expect(Boolean(container.querySelector('[aria-label="Tarefas da unidade"]'))).toBe(papel !== 'equipe_franqueadora')
     expect(container.textContent).not.toContain('Cadastros aguardando aprovação')
     if (papel === 'equipe_franqueado') {
       expect(container.textContent).toContain('Meus chamados abertos')
