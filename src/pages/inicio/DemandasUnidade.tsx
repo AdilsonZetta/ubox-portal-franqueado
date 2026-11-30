@@ -10,7 +10,7 @@ export function DemandasUnidade({ unidadeId, franqueado, somenteLeitura }: {
   const consultar = useCallback(async () =>
     demandasDaUnidade(await listarDemandas(undefined, unidadeId), unidadeId), [unidadeId])
   const consulta = useConsultaDemandas(consultar)
-  return <CartaoDemandas titulo="Demandas da franqueadora" consulta={consulta}
+  return <CartaoDemandas titulo="Demandas da minha unidade" consulta={consulta}
     destino={franqueado ? '/demandas?escopo=da-unidade' : '/demandas'}
     vazio={somenteLeitura ? 'Nenhuma demanda aberta na unidade simulada. Use “Ver todas” para consultar as concluídas.'
       : 'Nenhuma demanda aberta. Use “Ver todas” para consultar as concluídas.'} />

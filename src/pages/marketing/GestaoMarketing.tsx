@@ -200,6 +200,11 @@ export function GestaoMarketingPage() {
             <Button type="button" variant="secondary" onClick={() => { setMaterialId(null); setMaterial({ ...materialVazio }); setOk('') }}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Novo material
             </Button>
+            {dados.materiais.length ? (
+              <p className="text-sm text-muted">
+                {dados.materiais.filter((item) => item.ativo && vigencia(item, agora) === 'vigente').length} no ar · {dados.materiais.filter((item) => !item.ativo).length} ocultos para as unidades
+              </p>
+            ) : null}
             {!dados.materiais.length ? <Vazio titulo="Nenhum material ainda" texto="Cadastre artes, logos e templates pelo link do Drive." /> : null}
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
               {[...dados.materiais].sort((a, b) => b.atualizadoEmMs - a.atualizadoEmMs).map((m) => {
@@ -211,7 +216,7 @@ export function GestaoMarketingPage() {
                         <span className="block truncate font-medium">{m.titulo}</span>
                         <span className="text-xs text-ink/45">{ROTULO_TIPO[m.tipo]}{m.categoria ? ` · ${m.categoria}` : ''} · {m.publico ? 'rede toda' : `${m.unidades.length} unidade(s)`}{m.geradoPorIA ? ` · IA: ${m.iaModelo}` : ''}</span>
                       </span>
-                      {!m.ativo ? <Selo>Inativo</Selo> : v === 'vencido' ? <Selo tom="alerta">Vencido</Selo> : v === 'futuro' ? <Selo tom="marca">Agendado</Selo> : <Selo tom="lima">No ar</Selo>}
+                      {!m.ativo ? <Selo>Oculto para a unidade</Selo> : v === 'vencido' ? <Selo tom="alerta">Vencido</Selo> : v === 'futuro' ? <Selo tom="marca">Agendado</Selo> : <Selo tom="lima">Publicado</Selo>}
                     </button>
                   </li>
                 )
@@ -292,6 +297,9 @@ export function GestaoMarketingPage() {
             <Button type="button" variant="secondary" onClick={() => { setCampanhaId(null); setCampanha({ ...campanhaVazia }); setOk('') }}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Nova campanha ou data
             </Button>
+            {dados.campanhas.length ? (
+              <p className="text-sm text-muted">{dados.campanhas.filter((item) => item.ativo).length} no calendário · {dados.campanhas.filter((item) => !item.ativo).length} ocultas</p>
+            ) : null}
             {!dados.campanhas.length ? <Vazio titulo="Calendário vazio" texto="Cadastre campanhas e datas comemorativas da rede." /> : null}
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
               {[...dados.campanhas].sort((a, b) => a.inicioMs - b.inicioMs).map((c) => (
@@ -305,7 +313,7 @@ export function GestaoMarketingPage() {
                       <span className="block truncate font-medium">{c.titulo}</span>
                       <span className="text-xs text-ink/45">{ROTULO_CAMPANHA[c.tipo]} · {formatarDia(c.inicioMs)} a {formatarDia(c.fimMs)}</span>
                     </span>
-                    {c.ativo ? <Selo tom="lima">Ativa</Selo> : <Selo>Inativa</Selo>}
+                    {c.ativo ? <Selo tom="lima">Publicada no calendário</Selo> : <Selo>Oculta para as unidades</Selo>}
                   </button>
                 </li>
               ))}

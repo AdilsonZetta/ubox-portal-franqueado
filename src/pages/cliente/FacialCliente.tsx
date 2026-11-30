@@ -66,18 +66,19 @@ export function FacialCliente({ cliente, origem }: { cliente: Pick<Cliente, 'id'
   }
 
   return <section className="space-y-3 rounded-3xl border border-line bg-white p-5 shadow-sm">
-    <h2 className="text-lg font-bold">{origem === 'cliente' ? 'Minha facial' : 'Facial do cliente'}</h2>
+    <h2 className="text-lg font-bold">{origem === 'cliente' ? 'Minha foto facial' : 'Cadastro de foto facial'}</h2>
     {erro && <Aviso tom="erro">{erro}</Aviso>}
     {facial === undefined ? (erro ? <Button type="button" variant="secondary" onClick={() => setRevisao((n) => n + 1)}>Carregar novamente</Button> :
       <Carregando texto="Carregando a facial…" />) : <>
       {facial ? <div className="space-y-2">
         <Selo>{STATUS_FACIAL[facial.status]}</Selo>
+        {facial.status === 'pendente_envio' ? <p className="text-sm text-muted">A foto foi recebida e aguarda envio ao terminal.</p> : null}
         {url ? <img className="max-h-48 rounded-xl object-contain" src={url} alt="Foto facial cadastrada" onError={() => {
           setUrl('')
           setErro('Não foi possível abrir a foto.')
         }} /> : erro && <Button type="button" variant="secondary" onClick={() => setRevisao((n) => n + 1)}>Carregar novamente</Button>}
-      </div> : <p className="text-sm text-ink-soft">Envie uma foto para cadastrar a facial.</p>}
-      <Campo label={facial ? 'Substituir foto' : 'Escolher foto'} hint="JPG ou PNG, até 5 MB.">
+      </div> : <p className="text-sm text-ink-soft">Foto pendente. Escolha ou tire uma foto para cadastrar.</p>}
+      <Campo label={facial ? 'Substituir foto' : 'Cadastrar foto facial'} hint="JPG ou PNG, até 5 MB.">
         <input ref={entrada} className={inputClass} type="file" accept="image/jpeg,image/png"
           capture={origem === 'cliente' ? 'user' : undefined} disabled={salvando} onChange={(e) => selecionar(e.target.files?.[0] ?? null)} />
       </Campo>

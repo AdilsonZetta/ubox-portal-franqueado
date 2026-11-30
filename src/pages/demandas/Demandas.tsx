@@ -116,7 +116,7 @@ export default function DemandasPage() {
     <div className="space-y-5">
       <header className="cabecalho-pagina flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">Demandas da franqueadora</h1>
+          <h1 className="text-2xl font-extrabold">{rede ? 'Demandas da franqueadora' : 'Demandas da minha unidade'}</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">{rede ? 'Acompanhe o trabalho interno e as tarefas enviadas às unidades.' : 'Acompanhe os prazos e o andamento das tarefas enviadas pela franqueadora à sua unidade.'}</p>
         </div>
         {rede ? <NovaDemandaBotao abrir={abrirNova} /> : null}

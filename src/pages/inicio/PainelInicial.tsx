@@ -14,7 +14,7 @@ export function PainelInicial() {
   return (
     <section className="mt-6 space-y-4" aria-labelledby="painel-inicial-titulo">
       <h2 id="painel-inicial-titulo" className="text-xl font-bold tracking-tight">
-        {rede ? 'Visão da rede' : pessoal ? 'Meu dia' : 'Painel da unidade'}
+        {rede ? 'Visão da rede' : pessoal ? 'Meu dia' : 'Hoje na minha unidade'}
       </h2>
       {rede
         ? <PainelRede key={pessoa.uid} pessoa={pessoa} />

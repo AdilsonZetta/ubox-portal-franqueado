@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ScanLine } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
-import { Aviso, Button, Campo, Carregando, inputClass, Vazio } from '../components/ui'
+import { Aviso, Button, Campo, Carregando, inputClass, Selo, Vazio } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { BACKEND } from '../lib/backend'
 import { listarUnidades } from '../lib/gestao'
@@ -9,7 +9,8 @@ import { podeModulo } from '../lib/modulosAcesso'
 import { useVisao } from '../lib/visao'
 import { ConfiguracaoAsaas } from './ConfiguracaoAsaas'
 import { PrepararFacial } from './PrepararFacial'
-import { ConfiguracoesUnidade } from './acesso/ConfiguracoesUnidade'
+import { ConfiguracoesUnidade, type Configuracao } from './acesso/ConfiguracoesUnidade'
+import { chamarAcesso, mensagemAcesso } from './acesso/api'
 import { ListaAcessos } from './acesso/ListaAcessos'
 
 function SelecionarUnidade({ unidade, escolher }: { unidade: string; escolher: (id: string) => void }) {
@@ -45,19 +46,56 @@ function SelecionarUnidade({ unidade, escolher }: { unidade: string; escolher: (
 
 function AcessoDaUnidade({ unidade }: { unidade: string }) {
   const [configurando, setConfigurando] = useState(false)
+  const [config, setConfig] = useState<Configuracao | null>(null)
+  const [erro, setErro] = useState('')
+  const [tentativa, setTentativa] = useState(0)
+  const [asaasValidado, setAsaasValidado] = useState(false)
   const [revisao, setRevisao] = useState(0)
+  useEffect(() => {
+    const controlador = new AbortController()
+    void chamarAcesso<Configuracao>('acesso-inteligente', 'ler_configuracao', { unidade_id: unidade }, controlador.signal)
+      .then((dados) => { if (!controlador.signal.aborted) setConfig(dados) })
+      .catch((falha) => { if (!controlador.signal.aborted) setErro(mensagemAcesso(falha)) })
+    return () => controlador.abort()
+  }, [unidade, tentativa])
+
   return (
     <>
-      <ListaAcessos unidade={unidade} revisao={revisao} />
-      <section className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6">
+      <section className="space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-6" aria-labelledby="estado-integracoes">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Configurações</h2>
-          <Button type="button" variant="secondary" aria-expanded={configurando} onClick={() => setConfigurando(atual => !atual)}>
-            {configurando ? 'Fechar configurações' : 'Abrir configurações'}
-          </Button>
+          <h2 id="estado-integracoes" tabIndex={-1} className="text-lg font-semibold">Integrações da unidade</h2>
+          <Button type="button" variant="secondary" aria-expanded={configurando} aria-controls="configuracoes-acesso"
+            onClick={() => setConfigurando((atual) => !atual)}>{configurando ? 'Fechar configurações' : 'Abrir configurações'}</Button>
         </header>
-        {configurando && <ConfiguracoesUnidade unidade={unidade} aoAlterarStatus={() => setRevisao(atual => atual + 1)} />}
+        {erro ? <Aviso tom="erro">{erro} <Button variant="ghost" onClick={() => {
+          setErro('')
+          setTentativa((atual) => atual + 1)
+        }}>Tentar novamente</Button></Aviso> : !config ? <Carregando texto="Consultando integrações…" /> : (
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1 rounded-xl border border-line p-3">
+              <dt className="font-semibold">Asaas</dt>
+              <dd><Selo tom={asaasValidado ? 'lima' : 'neutro'}>{asaasValidado ? 'Conexão validada'
+                : config.asaas_ambiente ? 'Configuração salva' : 'Sem chave própria'}</Selo></dd>
+              <dd className="text-sm text-muted">{asaasValidado ? 'A conexão foi confirmada nesta sessão.' : config.asaas_ambiente ? 'Teste a conexão nas configurações antes de sincronizar.'
+                : 'Configure a conta da unidade para consultar as cobranças de clientes vinculados.'}</dd>
+            </div>
+            <div className="space-y-1 rounded-xl border border-line p-3">
+              <dt className="font-semibold">Hikvision</dt>
+              <dd className="flex flex-wrap gap-2">{config.hikvision_tipo ? <Selo>Configuração salva</Selo> : null}
+                <Selo tom="alerta">Terminal indisponível</Selo></dd>
+              <dd className="text-sm text-muted">As fotos podem ser recebidas no portal. O envio ao terminal ainda está em preparação.</dd>
+            </div>
+          </dl>
+        )}
+        <div id="configuracoes-acesso" hidden={!configurando}>
+          {configurando && config ? <ConfiguracoesUnidade unidade={unidade} config={config} setConfig={setConfig}
+            aoAlterarStatus={() => setRevisao((atual) => atual + 1)} aoValidarAsaas={setAsaasValidado} /> : null}
+        </div>
       </section>
+      <ListaAcessos unidade={unidade} revisao={revisao} abrirConfiguracoes={() => {
+        setConfigurando(true)
+        document.getElementById('estado-integracoes')?.focus()
+      }} />
     </>
   )
 }

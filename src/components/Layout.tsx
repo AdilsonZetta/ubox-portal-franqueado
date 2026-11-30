@@ -188,6 +188,18 @@ export function Layout() {
     </NavLink>
   ) : null
 
+  const menuDaUnidade = pessoa?.papel === 'franqueado' || pessoa?.papel === 'equipe_franqueado'
+  const gruposUnidade = [
+    { titulo: 'Operar a unidade', inclui: ['checklist', 'estoque', 'nuvem', 'senhas'] },
+    { titulo: 'Atender clientes', inclui: ['cliente', 'acesso', 'crm', 'marketing'] },
+    { titulo: 'Aprender', inclui: ['manuais', 'universidade'] },
+    { titulo: 'Pedir suporte', inclui: ['chamados'] },
+  ]
+  const gruposMenu = menuDaUnidade ? [
+    ...gruposUnidade,
+    { titulo: 'Outros módulos', inclui: MODULOS.filter((modulo) => !gruposUnidade.some((grupo) => grupo.inclui.includes(modulo.slug))).map((modulo) => modulo.slug) },
+  ] : GRUPOS.map((titulo) => ({ titulo, inclui: MODULOS.filter((modulo) => modulo.grupo === titulo).map((modulo) => modulo.slug) }))
+
   const miolo = (
     <>
       <Link to="/" className="block w-fit rounded-xl outline-none ring-brand/30 focus-visible:ring-2" aria-label="Painel">
@@ -241,12 +253,13 @@ export function Layout() {
           <span className="min-w-0 flex-1 wrap-anywhere">Painel</span>
         </NavLink>
         {linkDemandas ? <div className="-mt-3">{linkDemandas}</div> : null}
-        {GRUPOS.map((grupo) => {
-          const doGrupo = MODULOS.filter((modulo) => modulo.grupo === grupo && podeMostrarModulo(pessoa, modulo.slug, { ehAdmin, simulando: comoFranqueado }))
+        {gruposMenu.map(({ titulo, inclui }) => {
+          const doGrupo = MODULOS.filter((modulo) => inclui.includes(modulo.slug)
+            && podeMostrarModulo(pessoa, modulo.slug, { ehAdmin, simulando: comoFranqueado }))
           if (!doGrupo.length) return null
           return (
-          <div key={grupo}>
-            <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted">{grupo}</p>
+          <div key={titulo}>
+            <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted">{titulo}</p>
             <div className="mt-1 space-y-0.5">
               {doGrupo.map((modulo) => {
                 const aberto = moduloMenuAberto(expandido, modulo.slug)
@@ -255,6 +268,7 @@ export function Layout() {
                   <div key={modulo.slug}>
                     <button
                       type="button"
+                      aria-expanded={aberto}
                       onClick={() => alternarModulo(modulo.slug)}
                       className={cx('flex min-h-9 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm', aberto ? 'bg-lime font-semibold text-ink' : 'text-line-strong hover:bg-surface/10 hover:text-surface')}
                     >
@@ -436,7 +450,7 @@ export function Layout() {
                         ) : null}
                         {modulo.ativo && modulo.para && modulo.slug !== 'manuais' && modulo.slug !== 'universidade' && modulo.slug !== 'senhas' && modulo.slug !== 'marketing' && modulo.slug !== 'checklist' && modulo.slug !== 'estoque' && modulo.slug !== 'crm' && modulo.slug !== 'cliente' && modulo.slug !== 'auditoria' && modulo.slug !== 'acompanhamento' ? (
                           <NavLink to={modulo.para} onClick={() => setMenuAberto(false)} className={({ isActive }) => cx('block rounded-[10px] px-2 py-2 text-sm', isActive ? 'bg-lime font-semibold text-ink' : 'text-line-strong hover:bg-surface/10 hover:text-surface')}>
-                            Abrir
+                            {modulo.slug === 'chamados' ? 'Ver chamados' : modulo.slug === 'acesso' ? 'Gerenciar acesso de clientes' : modulo.nome}
                           </NavLink>
                         ) : null}
                         {!modulo.ativo

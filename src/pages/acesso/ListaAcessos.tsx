@@ -20,7 +20,7 @@ interface EventoAcesso {
   criado_em: string
 }
 
-export function ListaAcessos({ unidade, revisao }: { unidade: string; revisao: number }) {
+export function ListaAcessos({ unidade, revisao, abrirConfiguracoes }: { unidade: string; revisao: number; abrirConfiguracoes: () => void }) {
   const [clientes, setClientes] = useState<ClienteAcesso[] | null>(null)
   const [tentativa, setTentativa] = useState(0)
   const [erroLista, setErroLista] = useState('')
@@ -104,6 +104,11 @@ export function ListaAcessos({ unidade, revisao }: { unidade: string; revisao: n
           Sincronizar cobranças
         </Button>
       </header>
+      {clientes && !erroLista && !clientes.some((cliente) => cliente.tem_conta_asaas) ? (
+        <p className="text-sm text-muted">A sincronização precisa de uma conta Asaas e de pelo menos um cliente vinculado. {' '}
+          <button type="button" className="min-h-11 font-semibold text-brand-dark underline" onClick={abrirConfiguracoes}>Ver configurações do Asaas</button>
+        </p>
+      ) : null}
       {progresso && <Carregando texto={progresso} />}
       {aviso && <Aviso tom={aviso.tom}>{aviso.texto}</Aviso>}
       {erroLista ? (

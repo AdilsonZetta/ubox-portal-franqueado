@@ -195,7 +195,7 @@ export function Contagens({ dados, ativa, onFeito }: { dados: UsoEstoque; ativa:
                       )
                     ) : (
                       <td className="px-3 py-2">
-                        <input aria-label={`Contado de ${linha.itemNome}`} className={cx(inputClass, 'w-28 py-1')} name={`contado-${linha.itemId}`} inputMode="numeric" autoComplete="off"
+                        <input aria-label={`Contado de ${linha.itemNome}`} className={cx(inputClass, 'w-20 py-1 sm:w-28')} name={`contado-${linha.itemId}`} inputMode="numeric" autoComplete="off"
                           disabled={dados.simulando || ocupado} value={contados[linha.itemId] ?? ''}
                           onBlur={() => void salvarAgora()}
                           onChange={(e) => editar({ ...contados, [linha.itemId]: e.target.value }, obs)} />
@@ -214,7 +214,7 @@ export function Contagens({ dados, ativa, onFeito }: { dados: UsoEstoque; ativa:
           </Campo>
         ) : obs ? <p className="text-sm text-muted">Observação: {obs}</p> : null}
         <p className="text-sm text-muted">{linhasVisiveis.filter((l) => l.contado !== null).length} item(ns) contado(s) · {divergencias(linhasVisiveis.filter((l) => Number.isFinite(l.diferenca)))} divergência(s)</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {revisao ? (
             <>
               <Button type="button" variant="secondary" disabled={ocupado} onClick={() => { setRevisao(null); setErro('') }}>Voltar à contagem</Button>

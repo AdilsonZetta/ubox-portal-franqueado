@@ -183,3 +183,13 @@ export function resumoDemandas(lista: Demanda[], uid: string | undefined, hoje: 
     proximas: ordenarDemandas(abertas, hoje).slice(0, 5),
   }
 }
+
+export function prazoDeFormulario(valor: string): string | null {
+  const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor.trim())
+  if (!partes) return null
+  const [, dia, mes, ano] = partes
+  if (ano === '0000') return null
+  const iso = `${ano}-${mes}-${dia}`
+  const data = new Date(`${iso}T00:00:00Z`)
+  return Number.isFinite(data.getTime()) && data.toISOString().slice(0, 10) === iso ? iso : null
+}

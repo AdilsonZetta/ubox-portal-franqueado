@@ -11,7 +11,7 @@ import { podeAcessarDemandas } from '../../lib/demandas'
 import { podeGerirEstoque } from '../../lib/estoque'
 import { carregarEstoque } from '../../lib/estoqueApi'
 import { listarUnidades } from '../../lib/gestao'
-import { compararLinhasRede, linhasRede } from '../../lib/inicioRede'
+import { compararLinhasRede, filaRede, linhasRede } from '../../lib/inicioRede'
 import { listarTrilhaManuais } from '../../lib/manuaisApi'
 import { podeGerirTrilha } from '../../lib/manuaisTrilha'
 import { podeGerirMarketing } from '../../lib/marketing'
@@ -23,6 +23,7 @@ import { useVisao } from '../../lib/visao'
 import type { Usuario } from '../../types'
 import { AtencaoRede } from './AtencaoRede'
 import { AtividadeRede, ConformidadeRede } from './DetalhesRede'
+import { FilaPendencias } from './FilaPendencias'
 import { MinhasDemandas } from './MinhasDemandas'
 import { PendenciasInicio } from './PendenciasInicio'
 import { Indicadores, linkPainel, type Indicador } from './indicadores'
@@ -79,6 +80,7 @@ export function PainelRede({ pessoa }: { pessoa: Usuario }) {
       fontes?.tentativas?.filter((t) => t.aprovado).map((t) => ({ ...t, conteudoId: t.cursoId })) ?? null)
     return {
       ativas, linhas, conformidade, adesaoManuais, adesaoUniversidade,
+      pendencias: dadosRede ? filaRede(linhas, dadosRede, dados.agora) : [],
       atrasadas: dados.unidades && fontes?.modelosChecklist && fontes.execucoes
         ? linhas.reduce((s, l) => s + (l.resumo.checklist.atrasados ?? 0), 0) : null,
       tickets: chamadosDoPainel(fontes?.chamados ?? null, dados.agora),
@@ -103,6 +105,17 @@ export function PainelRede({ pessoa }: { pessoa: Usuario }) {
   const treino = adesoes.some((a) => a.total)
     ? adesoes.reduce((s, a) => ({ concluidos: s.concluidos + (a.total?.concluidos ?? 0), designados: s.designados + (a.total?.designados ?? 0) }), { concluidos: 0, designados: 0 }) : null
   const rotinas = resumo?.atrasadas ?? null
+  const aprovacao = dados?.usuarios?.filter((p) => !p.ativo && !p.recusado).length ?? null
+  const pendencias = [...(resumo?.pendencias ?? []), ...(aprovacao ? [{
+    titulo: `${aprovacao} ${aprovacao === 1 ? 'cadastro aguardando' : 'cadastros aguardando'} aprovação`,
+    responsavel: 'Franqueadora', destino: '/admin/usuarios',
+  }] : [])]
+  const filaParcial = Boolean(dados && (
+    ((checklist || chamados || auditoria || acompanhamento) && !dados.unidades)
+    || (checklist && (!fontes?.modelosChecklist || !fontes.execucoes))
+    || (chamados && !fontes?.chamados) || (auditoria && !fontes?.acoes)
+    || (acompanhamento && !fontes?.passos) || (ehAdmin && !dados.usuarios)
+  ))
   const itens: Indicador[] = []
   if (acompanhamento) itens.push({
     titulo: 'Unidades ativas', valor: dados?.unidades ? resumo?.ativas.length ?? 0 : null,
@@ -114,10 +127,13 @@ export function PainelRede({ pessoa }: { pessoa: Usuario }) {
     icone: Headset, para: '/chamados',
   })
   if (checklist) itens.push({
-    titulo: 'Conformidade em 30 dias',
+    titulo: 'Nota média dos checklists realizados',
     valor: fontes?.execucoes ? resumo?.conformidade == null ? '—' : `${resumo.conformidade}%` : null,
-    detalhe: [resumo?.conformidade == null && 'Sem execuções no período', rotinas === null ? 'Atrasos indisponíveis' : `${rotinas} ${rotinas === 1 ? 'rotina' : 'rotinas'} em atraso`].filter(Boolean).join(' · '),
-    parcial: rotinas === null, icone: ClipboardCheck, para: '/checklist/gestao',
+    detalhe: resumo?.conformidade == null ? 'Sem execuções nos últimos 30 dias' : 'Execuções dos últimos 30 dias',
+    icone: ClipboardCheck, para: '/checklist/gestao?aba=execucoes',
+  }, {
+    titulo: 'Rotinas em atraso', valor: rotinas, detalhe: 'Rotinas sem execução no prazo',
+    icone: ClipboardCheck, para: '/checklist/gestao?aba=pendencias',
   })
   if (adesoes.length) itens.push({
     titulo: 'Adesão ao treinamento',
@@ -131,7 +147,7 @@ export function PainelRede({ pessoa }: { pessoa: Usuario }) {
     icone: Boxes, para: '/estoque/gestao',
   })
   if (ehAdmin) itens.push({
-    titulo: 'Cadastros aguardando aprovação', valor: dados?.usuarios?.filter((p) => !p.ativo && !p.recusado).length ?? null,
+    titulo: 'Cadastros aguardando aprovação', valor: aprovacao,
     detalhe: 'Solicitações para revisar', icone: UserRoundCheck, para: '/admin/usuarios',
   })
 
@@ -148,6 +164,9 @@ export function PainelRede({ pessoa }: { pessoa: Usuario }) {
   ]
   return (
     <>
+      {checklist || chamados || auditoria || acompanhamento || ehAdmin ? (
+        <FilaPendencias itens={pendencias} carregando={!dados} parcial={filaParcial} aoRecarregar={recarregar} mostrarUnidades />
+      ) : null}
       <Indicadores rotulo="Indicadores da rede" itens={itens} carregando={!dados} recarregar={recarregar} />
       {podeAcessarDemandas(pessoa, comoFranqueado) ? <MinhasDemandas uid={pessoa.uid} admin={ehAdmin} /> : null}
       {acompanhamento ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { agruparPorDia, demandasDaUnidade, diaLocal, diasDoMes, podeAcessarDemandas, semanaDe, atrasada, filtrarDemandas, ordenarDemandas, ordenarListaDemandas, resumoDemandas, type Demanda } from './demandas'
+import { agruparPorDia, demandasDaUnidade, diaLocal, diasDoMes, podeAcessarDemandas, prazoDeFormulario, semanaDe, atrasada, filtrarDemandas, ordenarDemandas, ordenarListaDemandas, resumoDemandas, type Demanda } from './demandas'
 
 import type { Usuario } from '../types'
 
@@ -15,6 +15,15 @@ const demanda = (id: string, dados: Partial<Demanda> = {}): Demanda => ({
 })
 
 describe('demandas', () => {
+  it('valida datas brasileiras sem converter dias inexistentes', () => {
+    expect(prazoDeFormulario('30/11/2026')).toBe('2026-11-30')
+    expect(prazoDeFormulario('29/02/2024')).toBe('2024-02-29')
+    expect(prazoDeFormulario('29/02/2026')).toBeNull()
+    expect(prazoDeFormulario('31/04/2026')).toBeNull()
+    expect(prazoDeFormulario('11/30/2026')).toBeNull()
+    expect(prazoDeFormulario('')).toBeNull()
+  })
+
   it('considera em atraso apenas demandas abertas com prazo anterior ao dia de hoje', () => {
     expect(atrasada(demanda('1', { prazo: '2026-11-26' }), hoje)).toBe(true)
     expect(atrasada(demanda('2', { prazo: hoje }), hoje)).toBe(false)

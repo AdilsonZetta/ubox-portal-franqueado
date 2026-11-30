@@ -14,6 +14,7 @@ import type { Usuario } from '../../types'
 import { CompromissosUnidade } from '../CompromissosUnidade'
 import { CartaoUniversidade } from '../universidade/Universidade'
 import { DemandasUnidade } from './DemandasUnidade'
+import { TarefasUnidade } from './TarefasUnidade'
 import { AcoesRapidas } from './AcoesRapidas'
 import { PendenciasInicio } from './PendenciasInicio'
 import { Indicadores, type Indicador } from './indicadores'
@@ -88,16 +89,23 @@ export function PainelUnidadeInicio({ pessoa }: { pessoa: Usuario }) {
     detalhe: saldo ? `${saldo.zerados} sem saldo · ${saldo.baixos} abaixo do mínimo · ${saldo.abertas} ${saldo.abertas === 1 ? 'contagem aberta' : 'contagens abertas'}` : '',
     icone: Boxes, para: '/estoque',
   })
-  if (crm) itens.push({ titulo: 'Retornos do CRM em atraso', valor: followUps, detalhe: 'Contatos para retomar', icone: UsersRound, para: '/crm' })
+  if (crm) itens.push({ titulo: 'Retornos do CRM em atraso', valor: followUps, detalhe: 'Contatos para retomar', icone: UsersRound, para: '/crm?aba=followups' })
   if (clientes) itens.push({ titulo: 'Cobranças em atraso', valor: cobrancas, detalhe: 'Cobranças de clientes ativos', icone: UsersRound, para: '/clientes' })
 
   return (
     <>
       {!unidadeId ? <Aviso>Esta conta está sem unidade vinculada. Confirme o vínculo com a franqueadora.</Aviso> : null}
-      <Indicadores rotulo={pessoal ? 'Indicadores pessoais' : 'Indicadores da unidade'} itens={itens} carregando={!dados} recarregar={recarregar} />
-      <AcoesRapidas />
+      {unidadeId && (checklist || chamados || estoque || crm) ? (
+        <TarefasUnidade unidadeId={unidadeId} solicitanteUid={solicitanteUid} acompanhamento={dados?.acompanhamento}
+          inventario={dados?.inventario} followUps={followUps} agora={dados?.agora ?? 0} carregando={!dados}
+          parcial={Boolean(dados && ((checklist && (!fontes?.modelosChecklist || !fontes.execucoes))
+            || (chamados && !fontes?.chamados) || (estoque && !dados.inventario) || (crm && followUps === null)))}
+          simulando={comoFranqueado} recarregar={recarregar} />
+      ) : null}
       {unidadeId && podeAcessarDemandas(user, comoFranqueado, pessoa)
         ? <DemandasUnidade unidadeId={unidadeId} franqueado={!pessoal} somenteLeitura={comoFranqueado} /> : null}
+      <AcoesRapidas />
+      <Indicadores rotulo={pessoal ? 'Indicadores pessoais' : 'Indicadores da unidade'} itens={itens} carregando={!dados} recarregar={recarregar} />
       {!comoFranqueado ? <PendenciasInicio pessoal={pessoal} /> : null}
       {!comoFranqueado && !pessoal ? <CompromissosUnidade pessoa={pessoa} /> : null}
       {!pessoal ? <PedidosUnidade /> : null}

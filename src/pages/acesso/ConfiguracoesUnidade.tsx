@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { Aviso, Button, Campo, Carregando, inputClass, Selo } from '../../components/ui'
 import { chamarAcesso, mensagemAcesso } from './api'
 
-interface Configuracao {
+export interface Configuracao {
   tolerancia_dias: number
   asaas_ambiente: 'sandbox' | 'producao' | null
   hikvision_tipo: 'terminal_facial' | 'hikcentral' | null
@@ -14,23 +14,18 @@ interface Configuracao {
 const cartao = 'space-y-3 rounded-xl border border-line p-4'
 const tipos = { terminal_facial: 'Terminal facial', hikcentral: 'HikCentral' }
 
-export function ConfiguracoesUnidade({ unidade, aoAlterarStatus }: { unidade: string; aoAlterarStatus: () => void }) {
-  const [config, setConfig] = useState<Configuracao | null>(null)
-  const [tentativa, setTentativa] = useState(0)
-  const [erroInicial, setErroInicial] = useState('')
+export function ConfiguracoesUnidade({ unidade, config, setConfig, aoAlterarStatus, aoValidarAsaas }: {
+  unidade: string
+  config: Configuracao
+  setConfig: Dispatch<SetStateAction<Configuracao | null>>
+  aoAlterarStatus: () => void
+  aoValidarAsaas: (validado: boolean) => void
+}) {
   const [aviso, setAviso] = useState<{ tom: 'ok' | 'erro'; texto: string } | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [editarHikvision, setEditarHikvision] = useState(false)
   const [webhookUrl, setWebhookUrl] = useState('')
   const dadosUnidade = { unidade_id: unidade }
-
-  useEffect(() => {
-    const controller = new AbortController()
-    void chamarAcesso<Configuracao>('acesso-inteligente', 'ler_configuracao', { unidade_id: unidade }, controller.signal)
-      .then(dados => { if (!controller.signal.aborted) setConfig(dados) })
-      .catch(erro => { if (!controller.signal.aborted) setErroInicial(mensagemAcesso(erro)) })
-    return () => controller.abort()
-  }, [unidade, tentativa])
 
   async function executar(operacao: () => Promise<string>) {
     setAviso(null)
@@ -54,6 +49,7 @@ export function ConfiguracoesUnidade({ unidade, aoAlterarStatus }: { unidade: st
         'asaas-unidade', 'salvar_chave', { ...dadosUnidade, ambiente: form.get('ambiente'), chave: form.get('chave') },
       )
       setConfig(atual => atual && { ...atual, asaas_ambiente: dados.ambiente })
+      aoValidarAsaas(false)
       aoAlterarStatus()
       return 'Conta Asaas da unidade configurada.'
     })
@@ -75,11 +71,13 @@ export function ConfiguracoesUnidade({ unidade, aoAlterarStatus }: { unidade: st
   }
 
   function testar(funcao: 'asaas-unidade' | 'acesso-inteligente') {
+    if (funcao === 'asaas-unidade') aoValidarAsaas(false)
     void executar(async () => {
       const resposta = await chamarAcesso<{ ok: boolean; erro?: string }>(
         funcao, funcao === 'asaas-unidade' ? 'testar' : 'testar_hikvision', dadosUnidade,
       )
       if (!resposta.ok) throw new Error(resposta.erro || 'Não foi possível testar a conexão.')
+      if (funcao === 'asaas-unidade') aoValidarAsaas(true)
       return 'Conexão confirmada.'
     })
   }
@@ -106,14 +104,6 @@ export function ConfiguracoesUnidade({ unidade, aoAlterarStatus }: { unidade: st
       return 'URL do webhook gerada.'
     })
   }
-
-  if (erroInicial) return (
-    <div className="space-y-3">
-      <Aviso tom="erro">{erroInicial}</Aviso>
-      <Button variant="secondary" onClick={() => { setErroInicial(''); setTentativa(atual => atual + 1) }}>Tentar novamente</Button>
-    </div>
-  )
-  if (!config) return <Carregando texto="Carregando configurações da unidade…" />
 
   return (
     <div className="space-y-4">
@@ -145,7 +135,7 @@ export function ConfiguracoesUnidade({ unidade, aoAlterarStatus }: { unidade: st
         <section className={cartao} aria-labelledby="acesso-hikvision">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id="acesso-hikvision" className="font-semibold">API Hikvision</h3>
-            <Selo tom={config.hikvision_tipo ? 'lima' : 'neutro'}>{config.hikvision_tipo ? 'Configurada' : 'Pendente'}</Selo>
+            <Selo tom={config.hikvision_tipo ? 'lima' : 'neutro'}>{config.hikvision_tipo ? 'Configuração salva' : 'Pendente'}</Selo>
           </div>
           <p className="break-words text-sm text-muted">
             {config.hikvision_tipo ? `${tipos[config.hikvision_tipo]} · ${config.hikvision_host} · Porta ${config.hikvision_porta}` : 'Prepare a conexão para quando o aparelho estiver disponível.'}
