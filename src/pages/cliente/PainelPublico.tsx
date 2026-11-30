@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { BotaoVoltar } from '../../components/NavegacaoPortal'
 import { Logo } from '../../components/Logo'
 import { Aviso, Button, Carregando } from '../../components/ui'
 import { formatarData } from '../../lib/format'
@@ -38,10 +39,12 @@ function PainelPorToken({ token }: { token: string }) {
     return () => { ativo = false }
   }, [token, tentativa])
 
+  const voltar = <BotaoVoltar destino={{ to: '/entrar', rotulo: 'Voltar ao acesso ao portal' }} />
   if (leitura.status === 'carregando') return <div className="grid min-h-screen place-items-center"><Carregando texto="Abrindo seu painel…" /></div>
   if (leitura.status === 'erro') return (
     <main className="grid min-h-screen place-items-center bg-paper p-6">
       <div className="max-w-md space-y-4 rounded-3xl border border-line bg-white p-6 shadow-sm">
+        {voltar}
         <Logo compacto />
         <Aviso tom="erro">Não foi possível abrir seu painel.</Aviso>
         <Button type="button" onClick={() => {
@@ -57,6 +60,7 @@ function PainelPorToken({ token }: { token: string }) {
     return (
       <div className="grid min-h-screen place-items-center bg-paper p-6">
         <div className="max-w-md space-y-4 rounded-3xl border border-line bg-white p-6 text-center shadow-sm">
+          {voltar}
           <div className="flex justify-center"><Logo compacto /></div>
           <h1 className="text-xl font-black">Link indisponível</h1>
           <p className="text-sm text-ink/65">Este endereço não existe ou foi desativado pela unidade. Peça um link novo para a sua unidade Ubox.</p>
@@ -78,6 +82,7 @@ function PainelPorToken({ token }: { token: string }) {
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+        {voltar}
         <section>
           <h1 className="text-2xl font-black">Olá, {painel.primeiroNome}!</h1>
           <p className="text-sm text-ink/65">Aqui você acompanha o seu box, as mensalidades, as visitas e os recados da unidade.</p>

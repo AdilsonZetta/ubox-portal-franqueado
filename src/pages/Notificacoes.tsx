@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Aviso, Button, Campo, Carregando, Vazio, inputClass } from '../components/ui'
+import { useFiltroUrl } from '../lib/navegacaoLista'
 import { formatarData } from '../lib/format'
 import { usePortal } from '../lib/portal'
 
 export function NotificacoesPage() {
   const { avisos, avisosLidos, marcarLido, carregando, erro, atualizar } = usePortal()
-  const [filtro, setFiltro] = useState('todas')
+  const [filtroUrl, setFiltro] = useFiltroUrl('filtro', 'todas')
+  const filtro = filtroUrl === 'nao-lidas' || filtroUrl === 'lidas' ? filtroUrl : 'todas'
   const [salvando, setSalvando] = useState(false)
   const marcacaoEmCurso = useRef(false)
   const [falhas, setFalhas] = useState<string[]>([])
@@ -54,7 +56,8 @@ export function NotificacoesPage() {
       </Aviso> : null}
       {!carregando && !erro && !avisos.length ? <Vazio titulo="Nenhuma novidade" texto="Avisos de documentos novos ou atualizados aparecem aqui." /> : null}
       {!carregando && !erro && avisos.length > 0 && !lista.length ? (
-        <Vazio titulo={filtro === 'nao-lidas' ? 'Nenhum aviso não lido' : 'Nenhum aviso lido'} texto="Selecione Todas para ver os avisos." />
+        <Vazio titulo={filtro === 'nao-lidas' ? 'Nenhum aviso não lido' : 'Nenhum aviso lido'} texto="Você pode voltar à lista completa de avisos."
+          acao={<Button variant="secondary" onClick={() => setFiltro('todas')}>Ver todos os avisos</Button>} />
       ) : null}
       <ul className="space-y-3">
         {lista.map((aviso) => {

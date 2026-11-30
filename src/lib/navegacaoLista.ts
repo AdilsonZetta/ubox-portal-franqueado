@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useEstadoDaLista } from '../components/NavegacaoPortal'
 import { useLocation, useSearchParams } from 'react-router-dom'
 
 export function useFiltroUrl(chave: string, padrao = '') {
@@ -17,7 +18,7 @@ export function useFiltroUrl(chave: string, padrao = '') {
 
 export function useFocoLista(itemPresente: (id: string) => boolean) {
   const local = useLocation()
-  const id = (local.state as { focoLista?: string } | null)?.focoLista
+  const { focoLista: id } = useEstadoDaLista()
   const pronto = typeof id === 'string' && itemPresente(id)
   useEffect(() => {
     if (!pronto || !id) return

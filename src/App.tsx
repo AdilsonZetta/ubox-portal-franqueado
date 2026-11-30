@@ -1,6 +1,7 @@
 // Feito por Codex (ChatGPT) + Grok Bot no Cursor (Antigravity sem cota).
 import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { NavegacaoPortal } from './components/NavegacaoPortal'
 import { Layout } from './components/Layout'
 import { Carregando, LinkBotao } from './components/ui'
 import { podeGerirTrilha } from './lib/manuaisTrilha'
@@ -97,8 +98,9 @@ function GestorManuais({ children }: { children: ReactNode }) {
 }
 
 function Area() {
-  const { status, recuperandoSenha } = useAuth()
-  if (recuperandoSenha) return <NovaSenhaPage />
+  const { status, user, recuperandoSenha } = useAuth()
+  const { comoFranqueado, simulado } = useVisao()
+  const escopo = JSON.stringify([status, user?.uid, recuperandoSenha, comoFranqueado, simulado?.uid, simulado?.unidadeId])
   if (status === 'loading') {
     return (
       <div className="grid min-h-screen place-items-center">
@@ -107,7 +109,7 @@ function Area() {
     )
   }
   return (
-    <HashRouter><RotasPortal /></HashRouter>
+    <HashRouter><NavegacaoPortal escopo={escopo}>{recuperandoSenha ? <NovaSenhaPage /> : <RotasPortal />}</NavegacaoPortal></HashRouter>
   )
 }
 
@@ -224,7 +226,7 @@ function RotasPortal() {
 }
 
 export function App() {
-  if (BACKEND === 'firebase' && !firebaseConfigured) return <ConfigPendentePage />
+  if (BACKEND === 'firebase' && !firebaseConfigured) return <HashRouter><ConfigPendentePage /></HashRouter>
   return (
     <AuthProvider>
       <VisaoProvider>

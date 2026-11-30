@@ -1,27 +1,29 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Aviso, Button, Carregando, Selo, Vazio } from '../../components/ui'
+import { useFiltroUrl } from '../../lib/navegacaoLista'
 import { formatarDia } from '../../lib/format'
 import { ROTULO_CAMPANHA, campanhasDoMes, situacaoCampanha } from '../../lib/marketing'
 import { useMarketing } from './useMarketing'
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
+const mesNaUrl = (data: Date) => `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`
+
 export function CalendarioMarketingPage() {
   const dados = useMarketing()
   const hoje = new Date()
-  const [ano, setAno] = useState(hoje.getFullYear())
-  const [mes, setMes] = useState(hoje.getMonth())
+  const [mesUrl, setMesUrl] = useFiltroUrl('mes', mesNaUrl(hoje))
+  const mesEscolhido = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(mesUrl) ? mesUrl : mesNaUrl(hoje)
+  const [ano, mesDoAno] = mesEscolhido.split('-').map(Number)
+  const mes = mesDoAno - 1
   const agora = Date.now()
   const doMes = campanhasDoMes(dados.campanhas.filter((c) => c.ativo || dados.gestor), ano, mes)
   const materiaisPorCampanha = new Map<string, number>()
   for (const m of dados.materiais) if (m.campanhaId) materiaisPorCampanha.set(m.campanhaId, (materiaisPorCampanha.get(m.campanhaId) ?? 0) + 1)
 
   function mover(delta: number) {
-    const d = new Date(ano, mes + delta, 1)
-    setAno(d.getFullYear())
-    setMes(d.getMonth())
+    setMesUrl(mesNaUrl(new Date(ano, mes + delta, 1)))
   }
 
   return (
@@ -34,8 +36,9 @@ export function CalendarioMarketingPage() {
           <h1 className="text-3xl font-extrabold">Calendário de campanhas</h1>
           <p className="mt-1 text-sm text-ink/65">Campanhas da rede, datas comemorativas e lançamentos. Planeje as postagens da unidade com antecedência.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" aria-label="Mês anterior" onClick={() => mover(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+          {mesEscolhido !== mesNaUrl(hoje) ? <Button type="button" variant="ghost" onClick={() => setMesUrl(mesNaUrl(hoje))}>Mês atual</Button> : null}
           <span className="min-w-36 text-center font-bold" aria-live="polite">{MESES[mes]} de {ano}</span>
           <Button type="button" variant="secondary" aria-label="Próximo mês" onClick={() => mover(1)}><ChevronRight className="h-4 w-4" /></Button>
         </div>
