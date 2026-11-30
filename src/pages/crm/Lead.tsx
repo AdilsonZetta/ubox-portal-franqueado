@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { Navigate, useParams } from 'react-router-dom'
 import { Aviso, Button, Campo, Carregando, Selo, Vazio, cx, inputClass } from '../../components/ui'
 import { mensagemErro } from '../../lib/errors'
 import { formatarData, formatarDia } from '../../lib/format'
@@ -54,7 +53,7 @@ export function LeadPage() {
   if (dados.gestor) return <Navigate to="/crm/gestao" replace />
   if (dados.carregando) return <Carregando texto="Carregando o lead…" />
   if (dados.erro) return <Aviso tom="erro"><p role="alert">{dados.erro}</p><Button type="button" variant="secondary" className="mt-2" onClick={dados.recarregar}>Tentar novamente</Button></Aviso>
-  if (!lead) return <div className="mx-auto max-w-3xl space-y-3"><Vazio titulo="Lead não encontrado" texto="Ele pode ser de outra unidade ou o link está errado." /><Link className="text-sm font-semibold text-brand-dark" to="/crm">Voltar ao funil</Link></div>
+  if (!lead) return <div className="mx-auto max-w-3xl space-y-3"><Vazio titulo="Lead não encontrado" texto="Ele pode ser de outra unidade ou o link está errado." /></div>
 
   const pessoa = dados.pessoa
   const bloqueado = dados.simulando || !pessoa
@@ -87,7 +86,6 @@ export function LeadPage() {
   const atrasadoAgora = atrasado(lead, Date.now())
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <Link to="/crm" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-dark hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Funil</Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">Lead · {lead.origem} · criado em {formatarData(lead.criadoEmMs)}</p>

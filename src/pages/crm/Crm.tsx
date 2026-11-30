@@ -1,6 +1,7 @@
 import { BotaoCsv } from '../../components/BotaoCsv'
 import { useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { useFocoLista } from '../../lib/navegacaoLista'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Plus } from 'lucide-react'
 import { Aviso, Button, Campo, Carregando, Vazio, cx, inputClass } from '../../components/ui'
 import { mensagemErro } from '../../lib/errors'
@@ -24,7 +25,7 @@ import { atualizarLead, criarLead } from '../../lib/crmApi'
 import { Barra, EtapaSelo, Numero, useCrm, useResponsaveis, type UsoCrm } from './partes'
 
 type Aba = 'funil' | 'followups' | 'painel'
-const ROTULO_ABA: Record<Aba, string> = { funil: 'Funil', followups: 'Follow-ups', painel: 'Painel' }
+const ROTULO_ABA: Record<Aba, string> = { funil: 'Funil', followups: 'Retornos', painel: 'Painel' }
 const DIA = 86_400_000
 
 export function CrmPage() {
@@ -84,11 +85,13 @@ function nomeDo(contatos: Map<string, Contato>, lead: Lead) {
 }
 
 function Kanban({ dados, agora, onFeito }: { dados: UsoCrm; agora: number; onFeito: (m: string) => void }) {
-  const [soAtrasados, setSoAtrasados] = useState(false)
-  const [mostrarArquivados, setMostrarArquivados] = useState(false)
-  const [mostrarFechados, setMostrarFechados] = useState(true)
-  const [responsavel, setResponsavel] = useState('')
-  const [busca, setBusca] = useState('')
+  const local = useLocation()
+  const filtros = (local.state as { filtrosCrm?: Record<string, string | boolean> } | null)?.filtrosCrm
+  const [soAtrasados, setSoAtrasados] = useState(filtros?.soAtrasados === true)
+  const [mostrarArquivados, setMostrarArquivados] = useState(filtros?.mostrarArquivados === true)
+  const [mostrarFechados, setMostrarFechados] = useState(filtros?.mostrarFechados !== false)
+  const [responsavel, setResponsavel] = useState(typeof filtros?.responsavel === 'string' ? filtros.responsavel : '')
+  const [busca, setBusca] = useState(typeof filtros?.busca === 'string' ? filtros.busca : '')
   const [erro, setErro] = useState('')
   const [movendo, setMovendo] = useState('')
   const responsaveis = useResponsaveis(dados.pessoa, dados.leads)
@@ -99,6 +102,7 @@ function Kanban({ dados, agora, onFeito }: { dados: UsoCrm; agora: number; onFei
   const colunas = mostrarFechados ? ETAPAS : ETAPAS_ABERTAS
 
   const lista = colunas.flatMap((etapa) => grupos[etapa])
+  useFocoLista((item) => lista.some((lead) => item === `lead-${lead.id}`))
 
   async function avancar(l: Lead, etapa: Etapa) {
     if (!dados.pessoa || movendo) return
@@ -149,7 +153,9 @@ function Kanban({ dados, agora, onFeito }: { dados: UsoCrm; agora: number; onFei
               const proxima = idx >= 0 && idx < ETAPAS_ABERTAS.length - 1 ? ETAPAS_ABERTAS[idx + 1] : null
               return (
                 <article key={l.id} className={cx('space-y-1 rounded-xl border bg-white p-3 text-sm shadow-sm', atrasado(l, agora) ? 'border-red-400 border-l-4' : 'border-line', l.arquivado && 'opacity-60')}>
-                  <Link to={`/crm/lead/${l.id}`} className="block font-semibold text-ink hover:text-brand-dark hover:underline">{nomeDo(dados.contatos, l)}</Link>
+                  <Link id={`lead-${l.id}`} state={{ lista: '/crm', item: `lead-${l.id}`,
+                    filtrosCrm: { soAtrasados, mostrarArquivados, mostrarFechados, responsavel, busca } }}
+                    to={`/crm/lead/${l.id}`} className="block font-semibold text-ink hover:text-brand-dark hover:underline">{nomeDo(dados.contatos, l)}</Link>
                   <p className="text-xs text-ink/55">{l.origem}{dados.contatos.get(l.id)?.interesseTamanho ? ` · ${dados.contatos.get(l.id)?.interesseTamanho}` : ''}{l.valorEstimadoCentavos ? ` · ${formatarReais(l.valorEstimadoCentavos)}` : ''}</p>
                   <p className="text-xs text-ink/55">Resp.: {l.responsavelNome}</p>
                   {l.etapa === 'perdido' ? <p className="text-xs text-red-700">Motivo: {l.motivoPerda}</p> : null}
@@ -173,6 +179,7 @@ function Kanban({ dados, agora, onFeito }: { dados: UsoCrm; agora: number; onFei
 }
 
 function ListaFollowUp({ titulo, vazio, leads, contatos, tom }: { titulo: string; vazio: string; leads: Lead[]; contatos: Map<string, Contato>; tom?: 'erro' }) {
+  useFocoLista((item) => leads.some((lead) => item === `lead-${lead.id}`))
   return (
     <div className={cx('space-y-2 rounded-2xl border bg-white p-4 shadow-sm', tom === 'erro' && leads.length ? 'border-red-200' : 'border-line')}>
       <h2 className={cx('font-bold', tom === 'erro' && leads.length > 0 && 'text-red-800')}>{titulo} ({leads.length})</h2>
@@ -180,7 +187,8 @@ function ListaFollowUp({ titulo, vazio, leads, contatos, tom }: { titulo: string
         <ul className="divide-y divide-line">
           {leads.map((l) => (
             <li key={l.id} className="py-2 text-sm">
-              <Link to={`/crm/lead/${l.id}`} className="font-medium hover:text-brand-dark hover:underline">{nomeDo(contatos, l)}</Link>
+              <Link id={`lead-${l.id}`} state={{ lista: '/crm?aba=followups', item: `lead-${l.id}` }}
+                to={`/crm/lead/${l.id}`} className="font-medium hover:text-brand-dark hover:underline">{nomeDo(contatos, l)}</Link>
               <p className="text-xs text-ink/55">{ROTULO_ETAPA[l.etapa]} · {l.responsavelNome}{l.proximoContatoMs ? ` · ${formatarDia(l.proximoContatoMs)}` : ''}</p>
             </li>
           ))}

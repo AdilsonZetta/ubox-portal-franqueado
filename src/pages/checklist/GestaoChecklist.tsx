@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useFiltroUrl } from '../../lib/navegacaoLista'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { Aviso, Button, Campo, Carregando, Selo, Vazio, cx, inputClass } from '../../components/ui'
@@ -86,7 +87,7 @@ export function GestaoChecklistPage() {
   const [params, setParams] = useSearchParams()
   const aba = (Object.keys(ROTULO_ABA).includes(params.get('aba') ?? '') ? params.get('aba') : 'modelos') as Aba
   const f = useFiltros(30)
-  const [unidadeId, setUnidadeId] = useState('')
+  const [unidadeId, setUnidadeId] = useFiltroUrl('unidade')
   const agora = useRelogioChecklist()
   const abaVigencias = aba === 'vigencias' && VIGENCIA_DISPONIVEL
   const dados = useChecklist(abaVigencias

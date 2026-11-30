@@ -1,7 +1,8 @@
+import { useFiltroUrl } from '../lib/navegacaoLista'
 import { normalizar } from '../lib/text'
 import { BotaoCsv } from '../components/BotaoCsv'
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useMemo } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { Aviso, Button, Campo, Carregando, LinkBotao, Selo, Vazio, inputClass } from '../components/ui'
 import { useAuth } from '../lib/auth'
@@ -15,13 +16,14 @@ import { useAcessoTrilha } from '../lib/useAcessoTrilha'
 
 export function BibliotecaPage() {
   const { categoriaId } = useParams()
+  const { pathname, search } = useLocation()
   const { user } = useAuth()
   const { ehAdmin } = useVisao()
   const gestor = podeGerirTrilha(user, ehAdmin)
   const { categorias, documentos, carregando, erro, atualizar } = usePortal()
-  const [busca, setBusca] = useState('')
-  const [ordem, setOrdem] = useState('recentes')
-  const [filtro, setFiltro] = useState<TipoExibicao | 'todos'>('todos')
+  const [busca, setBusca] = useFiltroUrl('busca')
+  const [ordem, setOrdem] = useFiltroUrl('ordem', 'recentes')
+  const [filtro, setFiltro] = useFiltroUrl('tipo', 'todos')
   const trilhaAcesso = useAcessoTrilha()
   const atual = categorias.find((categoria) => categoria.id === categoriaId)
   const filhos = filhosDe(categorias, atual ? atual.id : null)
@@ -36,8 +38,8 @@ export function BibliotecaPage() {
   // Os filtros mostram só os tipos que esta pasta tem.
   const tipos = useMemo(() => tiposPresentes(daPasta), [daPasta])
   useEffect(() => {
-    if (filtro !== 'todos' && !tipos.includes(filtro)) setFiltro('todos')
-  }, [filtro, tipos])
+    if (!carregando && filtro !== 'todos' && !tipos.includes(filtro as TipoExibicao)) setFiltro('todos')
+  }, [carregando, filtro, tipos])
   const lista = useMemo(
     () =>
       daPasta
@@ -149,7 +151,7 @@ export function BibliotecaPage() {
             }
             return (
               <div key={documento.id} className="flex items-center border-b border-line last:border-0 hover:bg-paper">
-                <Link to={`/documento/${documento.id}${acesso.consulta ? '?consulta=1' : ''}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-3 px-4 py-3">
+                <Link state={{ lista: pathname + search }} to={`/documento/${documento.id}${acesso.consulta ? '?consulta=1' : ''}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-3 px-4 py-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper text-[10px] font-bold uppercase text-ink/70">{seloExibicao(tipoExibicao(documento))}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block wrap-anywhere font-medium">{documento.titulo}</span>

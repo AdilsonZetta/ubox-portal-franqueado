@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useFiltroUrl } from '../../lib/navegacaoLista'
 import { BotaoCsv } from '../../components/BotaoCsv'
 import { Button, Campo, LinkBotao, Vazio, inputClass } from '../../components/ui'
 import type { ExecucaoChecklist } from '../../lib/checklist'
@@ -7,8 +7,8 @@ import { normalizar } from '../../lib/text'
 import { ListaExecucoes } from './partes'
 
 export function ListaHistorico({ execucoes, mostrarUnidade = false }: { execucoes: ExecucaoChecklist[]; mostrarUnidade?: boolean }) {
-  const [busca, setBusca] = useState('')
-  const [ordem, setOrdem] = useState('recentes')
+  const [busca, setBusca] = useFiltroUrl('busca')
+  const [ordem, setOrdem] = useFiltroUrl('ordem', 'recentes')
   const consulta = normalizar(busca.trim())
   const lista = execucoes
     .filter((e) => normalizar([e.modeloTitulo, e.nome, mostrarUnidade ? e.unidadeNome : ''].join(' ')).includes(consulta))

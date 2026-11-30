@@ -3,6 +3,7 @@ import { Textura } from '../components/Textura'
 import { Link, useParams } from 'react-router-dom'
 import { GRUPOS, MODULOS, moduloPorSlug } from '../data/modulos'
 import { useAuth } from '../lib/auth'
+import { fazCliente } from '../lib/cliente'
 import { primeiroNome } from '../lib/format'
 import { podeMostrarModulo } from '../lib/modulosAcesso'
 import { useVisao } from '../lib/visao'
@@ -40,22 +41,23 @@ export function ModulosPage() {
                 {itens.map((modulo) => {
                   const Icone = modulo.icon
                   const destino = modulo.ativo && modulo.para ? modulo.para : `/modulos/${modulo.slug}`
-                  return (
-                    <Link
-                      key={modulo.slug}
-                      to={destino}
-                      className="cartao-modulo flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-5"
-                    >
+                  const exclusivo = modulo.slug === 'cliente' && (comoFranqueado || !fazCliente(user))
+                  const classe = 'flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-5'
+                  const conteudo = (
+                    <>
                       <span className="flex items-start justify-between gap-3">
                         <span className="icone-modulo grid h-11 w-11 place-items-center rounded-[10px]">
                           <Icone className="h-5 w-5" aria-hidden="true" />
                         </span>
-                        {modulo.ativo ? null : <Selo>Em breve</Selo>}
+                        {exclusivo ? <Selo>Exclusivo da unidade</Selo> : modulo.ativo ? null : <Selo>Em breve</Selo>}
                       </span>
                       <h4 className="mt-4 font-bold leading-snug">{modulo.nome}</h4>
                       <p className="mt-1 flex-1 text-sm leading-relaxed text-muted">{modulo.descricao}</p>
-                    </Link>
+                    </>
                   )
+                  return exclusivo
+                    ? <div key={modulo.slug} className={classe}>{conteudo}</div>
+                    : <Link key={modulo.slug} to={destino} className={`cartao-modulo ${classe}`}>{conteudo}</Link>
                 })}
               </div>
             </section>

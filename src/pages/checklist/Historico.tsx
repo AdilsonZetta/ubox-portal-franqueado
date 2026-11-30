@@ -1,7 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Aviso, Button, Carregando, inputClass } from '../../components/ui'
 import { filtrarExecucoes, mediaScore, naoConformidades } from '../../lib/checklist'
+import { useFiltroUrl } from '../../lib/navegacaoLista'
 import { dataDoInput } from '../../lib/marketing'
 import { ListaNaoConformidades, ScoreSelo } from './partes'
 import { ListaHistorico } from './ListaHistorico'
@@ -11,9 +12,9 @@ function useFiltros(diasPadrao: number) {
   const hoje = new Date()
   const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - diasPadrao)
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  const [de, setDe] = useState(iso(inicio))
-  const [ate, setAte] = useState('')
-  const [modeloId, setModeloId] = useState('')
+  const [de, setDe] = useFiltroUrl('de', iso(inicio))
+  const [ate, setAte] = useFiltroUrl('ate')
+  const [modeloId, setModeloId] = useFiltroUrl('modelo')
   const deMs = dataDoInput(de)?.getTime() ?? null
   const ateMs = dataDoInput(ate)?.getTime() ?? null
   return { de, setDe, ate, setAte, modeloId, setModeloId, deMs, ateMs }
@@ -44,7 +45,8 @@ function Filtros({ f, modelos, extra }: { f: ReturnType<typeof useFiltros>; mode
 
 export function HistoricoChecklistPage() {
   const f = useFiltros(30)
-  const [soNc, setSoNc] = useState(false)
+  const [nc, setNc] = useFiltroUrl('nc')
+  const soNc = nc === '1'
   const dados = useChecklist({ deMs: f.deMs, ateMs: f.ateMs })
   const lista = useMemo(() => filtrarExecucoes(dados.execucoes, { modeloId: f.modeloId, soComNaoConformidade: soNc }), [dados.execucoes, f.modeloId, soNc])
   const modelos = useMemo(() => [...new Map(dados.execucoes.map((e) => [e.modeloId, { id: e.modeloId, titulo: e.modeloTitulo }])).values()], [dados.execucoes])
@@ -67,7 +69,7 @@ export function HistoricoChecklistPage() {
         modelos={modelos}
         extra={
           <label className="flex items-end gap-2 pb-2.5 text-sm font-medium">
-            <input type="checkbox" checked={soNc} onChange={(e) => setSoNc(e.target.checked)} /> Só com não conformidade
+            <input type="checkbox" checked={soNc} onChange={(e) => setNc(e.target.checked ? '1' : '')} /> Só com não conformidade
           </label>
         }
       />
