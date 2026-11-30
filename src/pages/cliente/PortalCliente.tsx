@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BotaoVoltar } from '../../components/NavegacaoPortal'
 import { Logo } from '../../components/Logo'
 import { Aviso, Button, Carregando, Selo, Vazio } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
@@ -59,6 +60,7 @@ export function PortalClientePage({ usuario }: { usuario: Usuario }) {
       </div>
     </header>
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-6">
+      <BotaoVoltar />
       {erroSaida && <Aviso tom="erro">Não foi possível sair. Tente novamente.</Aviso>}
       {contrato.erro ? <Vazio titulo="Contrato indisponível" texto="Confira a conexão ou fale com sua unidade UBOX."
         acao={<Button type="button" onClick={contrato.tentar}>Tentar novamente</Button>} /> :

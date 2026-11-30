@@ -1,7 +1,8 @@
-import { Activity, ArrowLeft, Bell, BookOpen, ChevronDown, ClipboardCheck, ClipboardList, Folder, Home, LayoutDashboard, LayoutTemplate, LogOut, Menu, MessageCircle, Route as RotaIcon, Search, Shield, SlidersHorizontal, Upload, UserRound, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Activity, Bell, BookOpen, ChevronDown, ClipboardCheck, ClipboardList, Folder, Home, LayoutDashboard, LayoutTemplate, LogOut, Menu, MessageCircle, Route as RotaIcon, Search, Shield, SlidersHorizontal, Upload, UserRound, Users, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { GRUPOS, MODULOS } from '../data/modulos'
+import { useFocusTrap } from '../lib/focusTrap'
 import { destinoDaBusca, type ModoBusca } from '../lib/buscaPortal'
 import { useAuth } from '../lib/auth'
 import { podeAcessarDemandas } from '../lib/demandas'
@@ -25,6 +26,7 @@ import { useVisao } from '../lib/visao'
 import { SeletorUnidadeSimulada } from './SeletorUnidadeSimulada'
 import { Logo } from './Logo'
 import { cx } from './ui'
+import { BotaoVoltar } from './NavegacaoPortal'
 
 const CHAVE = 'ubox-modulo-expandido'
 const CHAVE_MODO_BUSCA = 'ubox-modo-busca'
@@ -77,6 +79,9 @@ export function Layout() {
   const pessoa = comoFranqueado ? simulado : user
   const { avisos, avisosLidos, categorias, documentos } = usePortal()
   const [menuAberto, setMenuAberto] = useState(false)
+  const menuRef = useFocusTrap<HTMLElement>(menuAberto)
+  const abrirMenu = useRef<HTMLButtonElement>(null)
+  const buscaNoMenu = useRef(false)
   const [consulta, setConsulta] = useState('')
   const [modoBusca, setModoBusca] = useState<ModoBusca>(() => localStorage.getItem(CHAVE_MODO_BUSCA) === 'perguntar' ? 'perguntar' : 'buscar')
   const podePerguntar = ehAdmin || podeModulo(pessoa, 'manuais', comoFranqueado)
@@ -152,21 +157,41 @@ export function Layout() {
   useEffect(() => {
     const dono = moduloDaRota(pathname)
     if (!dono || ehAdmin) return
-    if (!podeModulo(pessoa, dono, comoFranqueado)) navigate('/')
+    if (!podeModulo(pessoa, dono, comoFranqueado)) navigate('/', { replace: true })
   }, [pathname, ehAdmin, pessoa, comoFranqueado, navigate])
 
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
-        evento.preventDefault()
-        document.getElementById('busca-portal')?.focus()
+      const alvo = evento.target instanceof HTMLElement ? evento.target : null
+      if (evento.key !== '/' || evento.ctrlKey || evento.metaKey || evento.altKey ||
+        alvo?.matches('input, textarea, select') || alvo?.isContentEditable || document.querySelector('dialog[open]')) return
+      evento.preventDefault()
+      if (window.matchMedia('(min-width: 1024px)').matches) {
+        document.querySelector<HTMLInputElement>('#menu-portal-desktop input[type="search"]')?.focus()
+      } else if (menuRef.current) {
+        menuRef.current.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+      } else {
+        buscaNoMenu.current = true
+        setMenuAberto(true)
       }
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [])
+  }, [menuRef])
 
-  if (imprimir) return <Outlet />
+  useEffect(() => {
+    if (!menuAberto) return
+    if (buscaNoMenu.current) {
+      buscaNoMenu.current = false
+      menuRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+    }
+    const escritorio = window.matchMedia('(min-width: 1024px)')
+    const aoRedimensionar = () => { if (escritorio.matches) setMenuAberto(false) }
+    escritorio.addEventListener('change', aoRedimensionar)
+    return () => escritorio.removeEventListener('change', aoRedimensionar)
+  }, [menuAberto, menuRef])
+
+  if (imprimir) return <><div className="no-print mx-auto max-w-7xl px-4"><BotaoVoltar destino={retorno} /></div><Outlet /></>
 
   function buscar(evento: FormEvent) {
     evento.preventDefault()
@@ -232,7 +257,6 @@ export function Layout() {
         </div>
         <div className="relative">
           <input
-            id="busca-portal"
             type="search"
             name="q"
             autoComplete="off"
@@ -532,11 +556,18 @@ export function Layout() {
       >
         Pular para o conteúdo
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 portal-lateral hidden w-[272px] flex-col bg-graphite px-4 py-5 text-surface lg:flex">{miolo}</aside>
+      <aside id="menu-portal-desktop" className="fixed inset-y-0 left-0 z-30 portal-lateral hidden w-[272px] flex-col bg-graphite px-4 py-5 text-surface lg:flex">{miolo}</aside>
       {menuAberto ? (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button className="absolute inset-0 bg-ink/40" aria-label="Fechar menu" onClick={() => setMenuAberto(false)} />
-          <aside className="absolute inset-y-0 left-0 portal-lateral flex w-[min(300px,100%)] flex-col bg-graphite px-4 py-5 text-surface shadow-xl">
+          <button className="absolute inset-0 bg-ink/40" aria-label="Fechar menu" tabIndex={-1} onClick={() => setMenuAberto(false)} />
+          <aside id="menu-portal-movel" ref={menuRef} role="dialog" aria-modal="true" aria-label="Menu do portal"
+            onKeyDown={(evento) => {
+              if (evento.key !== 'Escape') return
+              evento.preventDefault()
+              setMenuAberto(false)
+              requestAnimationFrame(() => abrirMenu.current?.focus())
+            }}
+            className="absolute inset-y-0 left-0 portal-lateral flex w-[min(300px,100%)] flex-col bg-graphite px-4 py-5 text-surface shadow-xl">
             <button className="absolute right-3 top-4 grid size-11 place-items-center rounded-[10px]" onClick={() => setMenuAberto(false)} aria-label="Fechar">
               <X className="h-5 w-5" />
             </button>
@@ -544,9 +575,9 @@ export function Layout() {
           </aside>
         </div>
       ) : null}
-      <div className="lg:pl-[272px]">
+      <div className="lg:pl-[272px]" inert={menuAberto}>
         <header className="no-print sticky top-0 z-20 flex items-center gap-2 bg-graphite px-3 py-2 text-surface lg:hidden">
-          <button className="grid size-11 place-items-center rounded-[10px]" onClick={() => setMenuAberto(true)} aria-label="Abrir menu">
+          <button ref={abrirMenu} className="grid size-11 place-items-center rounded-[10px]" onClick={() => setMenuAberto(true)} aria-label="Abrir menu" aria-expanded={menuAberto} aria-controls={menuAberto ? "menu-portal-movel" : undefined}>
             <Menu className="h-5 w-5" />
           </button>
           <Link to="/" className="flex min-h-11 items-center gap-2" aria-label="Painel">
@@ -577,11 +608,7 @@ export function Layout() {
           </div>
         ) : null}
         <main id="conteudo" tabIndex={-1} className="portal-conteudo mx-auto min-w-0 max-w-7xl scroll-mt-16 px-4 py-5 md:px-8 md:py-6 lg:scroll-mt-0">
-          {retorno ? (
-            <Link to={retorno.to} state={retorno.estado} className="no-print mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-dark hover:underline">
-              <ArrowLeft className="size-4" aria-hidden="true" /> {retorno.rotulo}
-            </Link>
-          ) : null}
+          <BotaoVoltar destino={retorno} />
           <Outlet key={comoFranqueado ? `simulado-${simulado?.uid ?? ''}` : 'conta'} />
         </main>
       </div>

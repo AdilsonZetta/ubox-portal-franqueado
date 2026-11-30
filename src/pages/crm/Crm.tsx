@@ -1,7 +1,8 @@
 import { BotaoCsv } from '../../components/BotaoCsv'
 import { useMemo, useState } from 'react'
+import { useEstadoDaLista } from '../../components/NavegacaoPortal'
 import { useFocoLista } from '../../lib/navegacaoLista'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Plus } from 'lucide-react'
 import { Aviso, Button, Campo, Carregando, Vazio, cx, inputClass } from '../../components/ui'
 import { mensagemErro } from '../../lib/errors'
@@ -85,8 +86,7 @@ function nomeDo(contatos: Map<string, Contato>, lead: Lead) {
 }
 
 function Kanban({ dados, agora, onFeito }: { dados: UsoCrm; agora: number; onFeito: (m: string) => void }) {
-  const local = useLocation()
-  const filtros = (local.state as { filtrosCrm?: Record<string, string | boolean> } | null)?.filtrosCrm
+  const { filtrosCrm: filtros } = useEstadoDaLista()
   const [soAtrasados, setSoAtrasados] = useState(filtros?.soAtrasados === true)
   const [mostrarArquivados, setMostrarArquivados] = useState(filtros?.mostrarArquivados === true)
   const [mostrarFechados, setMostrarFechados] = useState(filtros?.mostrarFechados !== false)

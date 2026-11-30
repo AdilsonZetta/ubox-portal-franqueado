@@ -115,7 +115,6 @@ function DocumentoPorId({ id }: { id: string }) {
 
   return (
     <article className={imprimir ? 'folha mx-auto w-full max-w-[1200px]' : 'mx-auto w-full max-w-[1200px]'}>
-      {imprimir ? <Link to={`/documento/${documento.id}`} className="no-print inline-flex min-h-11 items-center font-semibold text-brand-dark hover:underline">Voltar ao documento</Link> : null}
       <p className="no-print text-sm text-muted">
         <Link to="/biblioteca">Biblioteca</Link>
         {trilha.map((categoria) => (

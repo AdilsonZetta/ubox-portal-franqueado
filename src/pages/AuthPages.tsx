@@ -1,6 +1,7 @@
 // Feito por Codex (ChatGPT) + Grok Bot no Cursor (Antigravity sem cota).
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { BotaoVoltar } from '../components/NavegacaoPortal'
 import { Logo } from '../components/Logo'
 import { Textura } from '../components/Textura'
 import { Aviso, Button, Campo, inputClass } from '../components/ui'
@@ -20,7 +21,9 @@ function erroFormulario(form: HTMLFormElement) {
   return rotulo ? `Preencha o campo ${rotulo}.` : 'Preencha os campos obrigatórios.'
 }
 
-function Moldura({ children }: { children: ReactNode }) {
+const entrada = { to: '/entrar', rotulo: 'Voltar ao login' }
+
+function Moldura({ children, login = false, aoSair }: { children: ReactNode; login?: boolean; aoSair?: () => void }) {
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto] bg-surface md:grid-cols-2 md:grid-rows-1">
       <header className="relative flex min-w-0 flex-col bg-graphite px-6 py-5 text-surface md:justify-between md:px-10 md:pb-12 md:pt-10 xl:px-16">
@@ -37,7 +40,10 @@ function Moldura({ children }: { children: ReactNode }) {
         <Textura className="absolute inset-x-0 bottom-0 max-md:hidden" />
       </header>
       <main className="flex min-w-0 items-start justify-center px-6 pt-8 pb-10 md:items-center md:px-10">
-        <div className="w-full max-w-md space-y-1 wrap-anywhere">{children}</div>
+        <div className="w-full max-w-md space-y-1 wrap-anywhere">
+          <BotaoVoltar destino={login ? entrada : null} aoSair={aoSair} />
+          {children}
+        </div>
       </main>
       <Textura className="md:hidden" />
     </div>
@@ -183,7 +189,7 @@ export function CadastroPage() {
   const set = (campo: keyof typeof form) => (evento: { target: { value: string } }) => setForm({ ...form, [campo]: evento.target.value })
 
   return (
-    <Moldura>
+    <Moldura login>
       <h2 className="text-2xl font-bold">Criar conta</h2>
       <p className="mt-1 text-sm text-muted">A franqueadora aprova o acesso antes da biblioteca abrir.</p>
       <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
@@ -245,7 +251,7 @@ export function RecuperarPage() {
   }
 
   return (
-    <Moldura>
+    <Moldura login>
       <h2 className="text-2xl font-bold">Recuperar senha</h2>
       <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
         {erro ? <div role="alert"><Aviso tom="erro"><span role="alert">{erro}</span></Aviso></div> : null}
@@ -257,18 +263,14 @@ export function RecuperarPage() {
           Enviar link
         </Button>
       </form>
-      <p className="mt-4 text-sm">
-        <Link to="/entrar" className="font-semibold text-brand">
-          Voltar ao login
-        </Link>
-      </p>
     </Moldura>
   )
 }
 
 /** Supabase: tela aberta pelo link de redefinição (também o "primeiro acesso" de quem veio do Firebase). */
 export function NovaSenhaPage() {
-  const { definirSenha } = useAuth()
+  const { definirSenha, sair } = useAuth()
+  const navigate = useNavigate()
   const [senha, setSenha] = useState('')
   const [confirma, setConfirma] = useState('')
   const [erro, setErro] = useState('')
@@ -297,7 +299,9 @@ export function NovaSenhaPage() {
   }
 
   return (
-    <Moldura>
+    <Moldura aoSair={() => {
+      void sair().then(() => navigate('/entrar', { replace: true })).catch((falha) => setErro(mensagemErro(falha)))
+    }}>
       <h2 className="text-2xl font-bold">Criar sua senha</h2>
       <p className="mt-2 text-sm text-muted">Escolha a senha que você vai usar para entrar no portal.</p>
       <form noValidate onSubmit={enviar} className="mt-6 space-y-4">
@@ -318,6 +322,7 @@ export function NovaSenhaPage() {
 
 export function AguardandoPage() {
   const { status, user, sair } = useAuth()
+  const [erroSaida, setErroSaida] = useState('')
   const navigate = useNavigate()
   useEffect(() => {
     if (status === 'ready') navigate(user?.papel === 'cliente' ? '/portal' : '/')
@@ -325,22 +330,20 @@ export function AguardandoPage() {
   }, [status, navigate, user?.papel])
   const recusado = status === 'rejected' || user?.recusado
   return (
-    <Moldura>
+    <Moldura aoSair={() => void sair().catch((falha) => setErroSaida(mensagemErro(falha)))}>
+      {erroSaida ? <Aviso tom="erro"><span role="alert">{erroSaida}</span></Aviso> : null}
       <h2 className="text-2xl font-bold">{user?.papel === 'cliente' ? 'Acesso indisponível' : recusado ? 'Cadastro não aprovado' : 'Aguardando aprovação'}</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         {user?.papel === 'cliente' ? 'Fale com sua unidade UBOX para conferir o acesso.' : recusado
           ? 'A franqueadora não liberou este cadastro. Fale com o time Ubox se isso for um engano.'
           : `${user?.nome ?? 'Sua conta'} está na fila da franqueadora. Quando o acesso for liberado, a biblioteca abre neste mesmo login.`}
       </p>
-      <Button className="mt-6" variant="secondary" onClick={() => void sair()}>
-        Sair
-      </Button>
     </Moldura>
   )
 }
 
 export function CompletarPage() {
-  const { status, nomeSugerido, completarCadastro } = useAuth()
+  const { status, nomeSugerido, completarCadastro, sair } = useAuth()
   const [form, setForm] = useState({ nome: nomeSugerido, unidade: '', cidade: '' })
   const [erro, setErro] = useState('')
   if (status === 'ready') return <Navigate to="/" replace />
@@ -362,7 +365,7 @@ export function CompletarPage() {
   }
 
   return (
-    <Moldura>
+    <Moldura aoSair={() => void sair().catch((falha) => setErro(mensagemErro(falha)))}>
       <h2 className="text-2xl font-bold">Concluir cadastro</h2>
       <p className="mt-1 text-sm text-muted">Sua conta existe, e o perfil da franquia ainda precisa ser gravado.</p>
       <form noValidate onSubmit={enviar} className="mt-6 space-y-4">

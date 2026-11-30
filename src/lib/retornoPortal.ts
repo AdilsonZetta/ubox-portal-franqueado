@@ -54,6 +54,7 @@ export function retornoPortal(caminho: string, state?: unknown, gestorChecklist 
     if (rotaOrigem === '/crm') estado = { focoLista: cartao, filtrosCrm: origem.filtrosCrm }
   } else if (rota.startsWith('/checklist/preencher/')) [to, rotulo] = ['/checklist', 'Voltar às rotinas']
   else if (rota.startsWith('/biblioteca/') || rota.startsWith('/admin/documento/')) [to, rotulo] = ['/biblioteca', 'Voltar à biblioteca']
+  else if (rota.startsWith('/documento/') && rota.endsWith('/imprimir')) [to, rotulo] = [rota.slice(0, -'/imprimir'.length), 'Voltar ao documento']
   else if (rota.startsWith('/documento/')) {
     if (rotaOrigem === '/busca') [to, rotulo] = [lista, 'Voltar aos resultados']
     else if (rotaOrigem === '/biblioteca' || /^\/biblioteca\/[^/]+$/.test(rotaOrigem)) [to, rotulo] = [lista, 'Voltar à biblioteca']
