@@ -1,4 +1,4 @@
-import { Activity, Bell, BookOpen, ChevronDown, ClipboardCheck, ClipboardList, Folder, Home, LayoutDashboard, LayoutTemplate, LogOut, Menu, MessageCircle, Route as RotaIcon, Search, Shield, SlidersHorizontal, Upload, UserRound, Users, X } from 'lucide-react'
+import { Activity, ArrowLeft, Bell, BookOpen, ChevronDown, ClipboardCheck, ClipboardList, Folder, Home, LayoutDashboard, LayoutTemplate, LogOut, Menu, MessageCircle, Route as RotaIcon, Search, Shield, SlidersHorizontal, Upload, UserRound, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { GRUPOS, MODULOS } from '../data/modulos'
@@ -12,6 +12,9 @@ import { expandidoAposNavegar, moduloMenuAberto, proximoModuloExpandido } from '
 import { podeGerirTrilha } from '../lib/manuaisTrilha'
 import { podeGerirUniversidade } from '../lib/universidade'
 import { podeGerirMarketing } from '../lib/marketing'
+import { retornoPortal } from '../lib/retornoPortal'
+import { fazCliente } from '../lib/cliente'
+import { podeGerirAuditoria } from '../lib/auditoria'
 import { podeGerirChecklist } from '../lib/checklist'
 import { podeGerirEstoque } from '../lib/estoque'
 import { podeGerirCrm } from '../lib/crm'
@@ -81,7 +84,9 @@ export function Layout() {
   const placeholderBusca = (modoAtual === 'buscar' ? MODOS_BUSCA[0] : MODOS_BUSCA[1]).placeholder
   const [expandido, setExpandido] = useState(() => localStorage.getItem(CHAVE) || 'manuais')
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  const retorno = retornoPortal(pathname, state, podeGerirChecklist(user, ehAdmin) && !comoFranqueado,
+    podeGerirAuditoria(user, ehAdmin) && !comoFranqueado)
   const podeDemandas = podeAcessarDemandas(user, comoFranqueado, simulado)
   const uid = user?.uid
   const [abertasDemandas, setAbertasDemandas] = useState(0)
@@ -375,11 +380,11 @@ export function Layout() {
                             </NavLink>
                           )
                         ) : null}
-                        {modulo.slug === 'cliente' ? (
+                        {modulo.slug === 'cliente' ? (!comoFranqueado && fazCliente(user) ? (
                           <NavLink to="/clientes" onClick={() => setMenuAberto(false)} className={({ isActive }) => cx('block rounded-[10px] px-2 py-2 text-sm', isActive ? 'bg-lime font-semibold text-ink' : 'text-line-strong hover:bg-surface/10 hover:text-surface')}>
                             Clientes e contratos
                           </NavLink>
-                        ) : null}
+                        ) : <p className="px-2 py-2 text-sm text-sidebar-muted">Exclusivo da unidade</p>) : null}
                         {modulo.slug === 'auditoria' ? (
                           <>
                             <NavLink to="/auditoria" end onClick={() => setMenuAberto(false)} className={({ isActive }) => cx('block rounded-[10px] px-2 py-2 text-sm', isActive ? 'bg-lime font-semibold text-ink' : 'text-line-strong hover:bg-surface/10 hover:text-surface')}>
@@ -572,6 +577,11 @@ export function Layout() {
           </div>
         ) : null}
         <main id="conteudo" tabIndex={-1} className="portal-conteudo mx-auto min-w-0 max-w-7xl scroll-mt-16 px-4 py-5 md:px-8 md:py-6 lg:scroll-mt-0">
+          {retorno ? (
+            <Link to={retorno.to} state={retorno.estado} className="no-print mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-dark hover:underline">
+              <ArrowLeft className="size-4" aria-hidden="true" /> {retorno.rotulo}
+            </Link>
+          ) : null}
           <Outlet key={comoFranqueado ? `simulado-${simulado?.uid ?? ''}` : 'conta'} />
         </main>
       </div>

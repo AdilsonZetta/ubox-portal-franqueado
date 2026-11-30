@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { useAcessoTrilha } from '../lib/useAcessoTrilha'
 import { Aviso, Button, Campo, Carregando, LinkBotao, Selo, Vazio, inputClass } from '../components/ui'
@@ -12,6 +12,7 @@ import { acoesDoPortal, buscarAcoes, destinoDaBusca } from '../lib/buscaPortal'
 import { podeModulo } from '../lib/modulosAcesso'
 
 export function BuscaPage() {
+  const { pathname, search } = useLocation()
   const [params, setParams] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
   const { documentos, categorias, carregando, erro, atualizar } = usePortal()
@@ -65,7 +66,7 @@ export function BuscaPage() {
                   </div>
                   <p className="mt-1 text-sm text-muted">{acao.descricao}</p>
                 </div>
-                <LinkBotao to={acao.to}>Abrir<span className="sr-only"> {acao.titulo}</span></LinkBotao>
+                <LinkBotao to={acao.to}>{acao.titulo}</LinkBotao>
               </li>
             ))}
           </ul>
@@ -93,7 +94,7 @@ export function BuscaPage() {
           }
           return (
             <li key={documento.id}>
-              <Link to={`/documento/${documento.id}${acesso.consulta ? '?consulta=1' : ''}`} className="block rounded-2xl border border-line bg-white p-4 hover:border-brand">
+              <Link state={{ lista: pathname + search }} to={`/documento/${documento.id}${acesso.consulta ? '?consulta=1' : ''}`} className="block rounded-2xl border border-line bg-white p-4 hover:border-brand">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-semibold">{documento.titulo}</p>
                   <Selo>Documento</Selo>

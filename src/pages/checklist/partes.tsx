@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useFocoLista } from '../../lib/navegacaoLista'
+import { Link, useLocation } from 'react-router-dom'
 import { AlertTriangle, ExternalLink } from 'lucide-react'
 import { Selo, Vazio, cx } from '../../components/ui'
 import { formatarData } from '../../lib/format'
@@ -43,6 +44,8 @@ export function LinkEvidencia({ url, rotulo = 'Evidência' }: { url: string; rot
 }
 
 export function ListaExecucoes({ execucoes, mostrarUnidade = false }: { execucoes: ExecucaoChecklist[]; mostrarUnidade?: boolean }) {
+  const { pathname, search } = useLocation()
+  useFocoLista((item) => execucoes.some((execucao) => item === `execucao-${execucao.id}`))
   if (!execucoes.length) return <Vazio titulo="Nenhum checklist encontrado" texto="Quando um checklist for enviado, ele aparece aqui." />
   return (
     <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
@@ -61,7 +64,8 @@ export function ListaExecucoes({ execucoes, mostrarUnidade = false }: { execucoe
           {execucoes.map((e) => (
             <tr key={e.id} className="hover:bg-paper/60">
               <td className="whitespace-nowrap px-4 py-2.5 text-ink/70">
-                <Link to={`/checklist/execucao/${e.id}`} className="font-medium text-ink hover:text-brand-dark hover:underline">{formatarData(e.criadoEmMs)}</Link>
+                <Link id={`execucao-${e.id}`} state={{ lista: pathname + search, item: `execucao-${e.id}` }}
+                  to={`/checklist/execucao/${e.id}`} className="font-medium text-ink hover:text-brand-dark hover:underline">{formatarData(e.criadoEmMs)}</Link>
               </td>
               <td className="px-4 py-2.5">{e.modeloTitulo}</td>
               {mostrarUnidade ? <td className="px-4 py-2.5">{e.unidadeNome || e.unidadeId}</td> : null}
@@ -83,6 +87,7 @@ export function ListaExecucoes({ execucoes, mostrarUnidade = false }: { execucoe
 
 export function ListaNaoConformidades({ itens, mostrarUnidade = false }: { itens: NaoConformidade[]; mostrarUnidade?: boolean }) {
   if (!itens.length) return <Vazio titulo="Nenhuma não conformidade" texto="Itens marcados como Não OK nos checklists aparecem aqui." />
+  const { pathname, search } = useLocation()
   return (
     <ul className="space-y-2">
       {itens.map((nc, i) => (
@@ -94,7 +99,7 @@ export function ListaNaoConformidades({ itens, mostrarUnidade = false }: { itens
                 {nc.modeloTitulo}{nc.secao ? ` · ${nc.secao}` : ''}{mostrarUnidade ? ` · ${nc.unidadeNome || nc.unidadeId}` : ''} · {nc.nome} · {formatarData(nc.criadoEmMs)}
               </p>
             </div>
-            <Link to={`/checklist/execucao/${nc.execucaoId}`} className="text-xs font-semibold text-brand-dark hover:underline">Ver checklist</Link>
+            <Link state={{ lista: pathname + search }} to={`/checklist/execucao/${nc.execucaoId}`} className="text-xs font-semibold text-brand-dark hover:underline">Ver checklist</Link>
           </div>
           {nc.obs ? <p className="mt-1.5 text-sm text-ink/75">{nc.obs}</p> : null}
           <div className="mt-1"><LinkEvidencia url={nc.evidenciaUrl} /></div>

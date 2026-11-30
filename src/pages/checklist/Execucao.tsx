@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { AlertTriangle, UserRoundCheck } from 'lucide-react'
 import { Aviso, Button, Carregando, Selo, cx, inputClass } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
@@ -9,7 +9,6 @@ import {
   ROTULO_FREQ,
   ROTULO_RESULTADO,
   ROTULO_TIPO_CK,
-  podeGerirChecklist,
   porSecao,
   totaisConferem,
   type ExecucaoChecklist,
@@ -31,8 +30,7 @@ export function ExecucaoChecklistPage() {
   const local = useLocation()
   const enviado = (local.state as { enviado?: boolean } | null)?.enviado === true
   const { user } = useAuth()
-  const { ehAdmin, comoFranqueado } = useVisao()
-  const gestor = podeGerirChecklist(user, ehAdmin) && !comoFranqueado
+  const { comoFranqueado } = useVisao()
   const [execucao, setExecucao] = useState<ExecucaoChecklist | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -85,9 +83,6 @@ export function ExecucaoChecklistPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <p className="text-sm text-ink/50">
-        <Link to={gestor ? '/checklist/gestao?aba=execucoes' : '/checklist'}>Checklist Operacional</Link> / {gestor ? 'Execuções' : <Link to="/checklist/historico">Histórico</Link>}
-      </p>
       {enviado ? <Aviso tom="ok">Checklist enviado. O registro fica com a hora do servidor e não pode ser alterado.</Aviso> : null}
       {ok ? <Aviso tom="ok">{ok}</Aviso> : null}
       {erro ? <Aviso tom="erro">{erro}</Aviso> : null}

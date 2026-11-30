@@ -26,7 +26,7 @@ export interface AcaoPortal {
 const acoes: Array<AcaoPortal & { modulo: string; papelPermitido?: (pessoa: Usuario) => boolean }> = [
   {
     id: 'abrir-chamado', titulo: 'Abrir chamado', descricao: 'Envie uma solicitação à franqueadora.',
-    to: '/chamados', palavras: ['suporte', 'problema', 'ajuda'], modulo: 'chamados', papelPermitido: fazTrilha,
+    to: '/chamados?novo=1', palavras: ['suporte', 'problema', 'ajuda'], modulo: 'chamados', papelPermitido: fazTrilha,
   },
   {
     id: 'acompanhar-chamados', titulo: 'Acompanhar chamados', descricao: 'Confira as respostas e o andamento dos chamados.',

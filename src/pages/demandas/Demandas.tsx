@@ -10,6 +10,7 @@ import { useVisao } from '../../lib/visao'
 import { CalendarioDemandas } from './CalendarioDemandas'
 import { ListaDemandas } from './ListaDemandas'
 import { DetalheDemanda } from './DetalheDemanda'
+import { lerRascunhoDemanda } from './rascunhoDemanda'
 import { FormularioDemanda } from './FormularioDemanda'
 import { EstadoConsulta, IniciaisResponsaveis, MetadadosDemanda, NovaDemandaBotao, PainelDemanda, useConsultaDemandas } from './partes'
 
@@ -119,7 +120,7 @@ export default function DemandasPage() {
           <h1 className="text-2xl font-extrabold">{rede ? 'Demandas da franqueadora' : 'Demandas da minha unidade'}</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">{rede ? 'Acompanhe o trabalho interno e as tarefas enviadas às unidades.' : 'Acompanhe os prazos e o andamento das tarefas enviadas pela franqueadora à sua unidade.'}</p>
         </div>
-        {rede ? <NovaDemandaBotao abrir={abrirNova} /> : null}
+        {rede ? <NovaDemandaBotao abrir={abrirNova} rascunho={Boolean(!novo && lerRascunhoDemanda(uid))} /> : null}
       </header>
 
       {comoFranqueado ? <Aviso>Simulação de unidade. Você pode consultar as demandas em modo somente leitura.</Aviso> : null}
@@ -169,7 +170,7 @@ export default function DemandasPage() {
               : rede ? 'Mude os filtros ou crie uma demanda para começar.' : 'Acompanhe aqui as próximas tarefas enviadas à sua unidade.'}
             acao={busca || area || prioridade || destino
               ? <Button variant="secondary" onClick={() => ajustar({ busca: null, area: null, prioridade: null, destino: null, unidade: null }, true)}>Limpar filtros</Button>
-              : rede ? <NovaDemandaBotao abrir={abrirNova} /> : null} />
+              : rede ? <NovaDemandaBotao abrir={abrirNova} rascunho={Boolean(!novo && lerRascunhoDemanda(uid))} /> : null} />
         ) : visao === 'lista' ? <ListaDemandas demandas={filtradas} hoje={hoje} link={link}
             ordem={params.get('ordem')} ordenar={(ordem) => ajustar({ ordem, visao: 'lista' }, true)} /> : (
           <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4" aria-label="Quadro de demandas">
@@ -196,9 +197,9 @@ export default function DemandasPage() {
             })}
           </div>
         )}
-      {novo ? <FormularioDemanda key="nova" pessoas={equipe} unidades={diretorio} fechar={fechar} aoSalvar={aoSalvar} />
+      {novo ? <FormularioDemanda uid={uid} key="nova" pessoas={equipe} unidades={diretorio} fechar={fechar} aoSalvar={aoSalvar} />
         : demanda ? (editando && podeEditar
-          ? <FormularioDemanda key={demanda.id} demanda={demanda} pessoas={equipe} unidades={diretorio} fechar={() => ajustar({ editar: null }, true)} aoSalvar={aoSalvar} />
+          ? <FormularioDemanda uid={uid} key={demanda.id} demanda={demanda} pessoas={equipe} unidades={diretorio} fechar={() => ajustar({ editar: null }, true)} aoSalvar={aoSalvar} />
           : <DetalheDemanda key={demanda.id} demanda={demanda} hoje={hoje} somenteLeitura={comoFranqueado} admin={admin} podeEditar={podeEditar}
               falhaAtualizar={quadro.erro} recarregar={quadro.recarregar} fechar={fechar} editar={() => ajustar({ editar: '1' })} atualizar={() => { quadro.recarregar(); atualizarBadge() }} />)
           : id ? <PainelDemanda titulo="Demanda" fechar={fechar}>

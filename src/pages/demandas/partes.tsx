@@ -70,8 +70,8 @@ export function PainelDemanda({ titulo, fechar, ocupado, children }: {
 
 export const acaoDemandaClass = 'text-ink! hover:bg-brand/85! active:bg-brand/85!'
 
-export function NovaDemandaBotao({ abrir }: { abrir: () => void }) {
-  return <Button className={acaoDemandaClass} onClick={abrir}><Plus className="size-4" aria-hidden="true" /> Nova demanda</Button>
+export function NovaDemandaBotao({ abrir, rascunho }: { abrir: () => void; rascunho?: boolean }) {
+  return <Button className={acaoDemandaClass} onClick={abrir}><Plus className="size-4" aria-hidden="true" /> {rascunho ? 'Retomar rascunho' : 'Nova demanda'}</Button>
 }
 
 export function MetadadosDemanda({ demanda, hoje }: { demanda: Demanda; hoje: string }) {

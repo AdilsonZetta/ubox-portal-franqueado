@@ -2,7 +2,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
-import { Carregando } from './components/ui'
+import { Carregando, LinkBotao } from './components/ui'
 import { podeGerirTrilha } from './lib/manuaisTrilha'
 import { podeAcessarDemandas } from './lib/demandas'
 import { BACKEND } from './lib/backend'
@@ -213,8 +213,12 @@ function RotasPortal() {
           <Route path="/admin/trilhas" element={<Admin><TrilhasAdminPage /></Admin>} />
           <Route path="/admin/trilhas/nova" element={<Admin><TrilhaEditor /></Admin>} />
           <Route path="/admin/trilhas/:id" element={<Admin><TrilhaEditor /></Admin>} />
+          <Route path="*" element={<section className="mx-auto max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-6">
+            <h1 className="text-2xl font-bold">Página não encontrada</h1>
+            <p className="text-sm text-muted">O endereço pode estar incorreto ou ter mudado.</p>
+            <LinkBotao to="/busca">Buscar no portal</LinkBotao>
+          </section>} />
         </Route>
-        <Route path="*" element={<Navigate to={status === 'ready' ? '/' : '/entrar'} replace />} />
       </Routes>
   )
 }
