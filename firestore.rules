@@ -3250,6 +3250,21 @@ service cloud.firestore {
       return l is list && l.size() >= 1 && l.size() <= 20;
     }
 
+    function nomeEtapaCrmOk(nome) {
+      return nome is string && nome.size() <= 40 && nome.matches('.*[^[:space:]].*');
+    }
+
+    function funilCrmOk(funil) {
+      let nomes = funil.nomes;
+      let ordem = funil.ordem;
+      return funil is map && funil.keys().hasOnly(['nomes', 'ordem'])
+        && nomes is map && nomes.keys().hasOnly(['novo', 'contato', 'visita', 'proposta', 'ganho', 'perdido'])
+        && nomeEtapaCrmOk(nomes.novo) && nomeEtapaCrmOk(nomes.contato)
+        && nomeEtapaCrmOk(nomes.visita) && nomeEtapaCrmOk(nomes.proposta)
+        && nomeEtapaCrmOk(nomes.ganho) && nomeEtapaCrmOk(nomes.perdido)
+        && ordem is list && ordem.size() == 3 && ordem.hasAll(['contato', 'visita', 'proposta']);
+    }
+
     // Origem e motivo de perda vêm da configuração da rede (ou do padrão, se a rede ainda não configurou).
     function origemCrmOk(origem) {
       return exists(crmConfigPath())
@@ -3309,10 +3324,11 @@ service cloud.firestore {
       allow create, update: if configId == 'rede' && autorOk() ? (
           userExists()
           && gereCrm(userData())
-          && novo().keys().hasOnly(['origens', 'motivosPerda', 'atualizadoPor', 'atualizadoPorNome', 'atualizadoEm'])
-          && novo().keys().size() == 5
+          && novo().keys().hasOnly(['origens', 'motivosPerda', 'funil', 'atualizadoPor', 'atualizadoPorNome', 'atualizadoEm'])
+          && novo().keys().hasAll(['origens', 'motivosPerda', 'atualizadoPor', 'atualizadoPorNome', 'atualizadoEm'])
           && listaTextosCrm(novo().origens)
           && listaTextosCrm(novo().motivosPerda)
+          && (!('funil' in novo()) || funilCrmOk(novo().funil))
           && nomeAutorOk()
           && atualizadoAgora()
         ) : false;

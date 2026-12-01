@@ -4,14 +4,13 @@ import { Aviso, Button, Campo, Carregando, Selo, Vazio, cx, inputClass } from '.
 import { mensagemErro } from '../../lib/errors'
 import { formatarData, formatarDia } from '../../lib/format'
 import {
-  ETAPAS,
   ROTULO_ATIVIDADE,
-  ROTULO_ETAPA,
   ROTULO_PROPOSTA,
   TIPOS_ATIVIDADE,
   atrasado,
   fechado,
   formatarReais,
+  ordemDoFunil,
   validarContato,
   validarProposta,
   type Atividade,
@@ -58,6 +57,7 @@ export function LeadPage() {
   const pessoa = dados.pessoa
   const bloqueado = dados.simulando || !pessoa
   const aberto = !fechado(lead.etapa)
+  const { nomes } = dados.config.funil
 
   async function acao(fn: () => Promise<void>, mensagem: string) {
     if (salvando || bloqueado) return
@@ -80,7 +80,7 @@ export function LeadPage() {
     if (etapa === 'perdido' && !dados.config.motivosPerda.includes(motivo)) { setErro('Escolha o motivo da perda.'); return }
     if (etapa === 'ganho' && !window.confirm('Marcar este lead como ganho? Leads fechados não voltam ao funil.')) return
     if (etapa === 'perdido' && !window.confirm('Marcar este lead como perdido? Leads fechados não voltam ao funil.')) return
-    void acao(() => atualizarLead(pessoa, lead, { etapa, motivoPerda: motivo }), `Etapa: ${ROTULO_ETAPA[etapa]}.`)
+    void acao(() => atualizarLead(pessoa, lead, { etapa, motivoPerda: motivo }), `Etapa: ${nomes[etapa]}.`)
   }
 
   const atrasadoAgora = atrasado(lead, Date.now())
@@ -92,7 +92,7 @@ export function LeadPage() {
           <h1 className="text-2xl font-black text-ink">{contato?.nome || 'Contato restrito à unidade'}</h1>
           <p className="text-sm text-ink/65">{contato ? ([contato.interesseTamanho, contato.interessePeriodo, contato.interesseUso].filter(Boolean).join(' · ') || 'Interesse não informado') : ''}{lead.valorEstimadoCentavos ? ` · ${formatarReais(lead.valorEstimadoCentavos)}/mês` : ''}</p>
         </div>
-        <div className="flex items-center gap-2"><EtapaSelo etapa={lead.etapa} />{lead.arquivado ? <Selo>Arquivado</Selo> : null}</div>
+        <div className="flex items-center gap-2"><EtapaSelo etapa={lead.etapa} nome={nomes[lead.etapa]} />{lead.arquivado ? <Selo>Arquivado</Selo> : null}</div>
       </header>
       {erroDetalhe ? <Aviso tom="erro"><p role="alert">{erroDetalhe}</p><Button type="button" variant="secondary" className="mt-2" onClick={recarregarDetalhe}>Tentar carregar o histórico novamente</Button></Aviso> : null}
       {erro ? <Aviso tom="erro"><p role="alert">{erro}</p></Aviso> : null}
@@ -105,8 +105,8 @@ export function LeadPage() {
             {aberto ? (
               <>
                 <div className="flex flex-wrap gap-2">
-                  {ETAPAS.filter((e) => e !== 'perdido' && e !== lead.etapa).map((e) => (
-                    <Button key={e} type="button" variant={e === 'ganho' ? 'primary' : 'secondary'} disabled={salvando || bloqueado} onClick={() => mudarEtapa(e)}>{ROTULO_ETAPA[e]}</Button>
+                  {ordemDoFunil(dados.config.funil).filter((e) => e !== 'perdido' && e !== lead.etapa).map((e) => (
+                    <Button key={e} type="button" variant={e === 'ganho' ? 'primary' : 'secondary'} disabled={salvando || bloqueado} onClick={() => mudarEtapa(e)}>{nomes[e]}</Button>
                   ))}
                 </div>
                 <div className="flex flex-wrap items-end gap-2">

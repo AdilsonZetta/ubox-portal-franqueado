@@ -7,6 +7,9 @@ import {
   followUps,
   kpisPorUnidade,
   normalizarLista,
+  FUNIL_PADRAO,
+  interpretarFunil,
+  ordemDoFunil,
   podeGerirCrm,
   porEtapa,
   validarContato,
@@ -17,6 +20,23 @@ import {
 } from './crm'
 
 const DIA = 86_400_000
+
+describe('configuração das etapas da rede', () => {
+  it('usa as etapas anteriores quando a configuração é ausente ou inválida', () => {
+    expect(interpretarFunil(undefined)).toBeNull()
+    expect(interpretarFunil({ ...FUNIL_PADRAO, ordem: ['contato', 'contato', 'visita'] })).toBeNull()
+    expect(interpretarFunil({ ...FUNIL_PADRAO, nomes: { ...FUNIL_PADRAO.nomes, novo: ' ' } })).toBeNull()
+  })
+
+  it('renomeia e ordena as etapas sem alterar os identificadores dos leads', () => {
+    const funil = interpretarFunil({
+      nomes: { ...FUNIL_PADRAO.nomes, contato: ' Em atendimento ' },
+      ordem: ['visita', 'contato', 'proposta'],
+    })
+    expect(funil?.nomes.contato).toBe('Em atendimento')
+    expect(ordemDoFunil(funil ?? FUNIL_PADRAO)).toEqual(['novo', 'visita', 'contato', 'proposta', 'ganho', 'perdido'])
+  })
+})
 const AGORA = new Date('2026-11-19T15:00:00').getTime()
 let n = 0
 const lead = (etapa: Etapa, extra: Partial<Lead> = {}): Lead => ({

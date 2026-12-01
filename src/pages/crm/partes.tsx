@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../lib/auth'
 import { mensagemErro } from '../../lib/errors'
 import { listarEquipeDaUnidade } from '../../lib/gestao'
-import { MOTIVOS_PERDA_PADRAO, ORIGENS_PADRAO, ROTULO_ETAPA, fazCrm, podeGerirCrm, type ConfigCrm, type Contato, type Etapa, type Lead } from '../../lib/crm'
+import { FUNIL_PADRAO, MOTIVOS_PERDA_PADRAO, ORIGENS_PADRAO, fazCrm, podeGerirCrm, type ConfigCrm, type Contato, type Etapa, type Lead } from '../../lib/crm'
 import { carregarRede, carregarUnidade, lerConfig } from '../../lib/crmApi'
 import { useVisao } from '../../lib/visao'
 import type { Usuario } from '../../types'
@@ -20,7 +20,7 @@ export interface UsoCrm {
   recarregar: () => void
 }
 
-const CONFIG_PADRAO: ConfigCrm = { origens: ORIGENS_PADRAO, motivosPerda: MOTIVOS_PERDA_PADRAO, atualizadoPorNome: '', atualizadoEmMs: 0 }
+const CONFIG_PADRAO: ConfigCrm = { origens: ORIGENS_PADRAO, motivosPerda: MOTIVOS_PERDA_PADRAO, funil: FUNIL_PADRAO, atualizadoPorNome: '', atualizadoEmMs: 0 }
 
 /** Unidade: leads + contatos (PII) da própria unidade. Franqueadora: só os leads (sem PII). Simulação do admin: lê como gestor, sem PII. */
 export function useCrm(): UsoCrm {
@@ -94,8 +94,8 @@ const COR_ETAPA: Record<Etapa, string> = {
   perdido: 'bg-red-100 text-red-800',
 }
 
-export function EtapaSelo({ etapa }: { etapa: Etapa }) {
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${COR_ETAPA[etapa]}`}>{ROTULO_ETAPA[etapa]}</span>
+export function EtapaSelo({ etapa, nome }: { etapa: Etapa; nome: string }) {
+  return <span className={`min-w-0 wrap-anywhere rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${COR_ETAPA[etapa]}`}>{nome}</span>
 }
 
 export function Barra({ rotulo, valor, total, extra }: { rotulo: string; valor: number; total: number; extra?: string }) {

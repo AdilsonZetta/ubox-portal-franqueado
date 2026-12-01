@@ -2,7 +2,7 @@
 begin;
 
 create schema tests;
-select plan(119);
+select plan(123);
 create table tests.pessoas (apelido text primary key, id uuid not null, email text not null);
 insert into tests.pessoas (apelido, id, email)
 select apelido, ('00000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid, apelido || '@ubox.test'
@@ -282,8 +282,15 @@ select throws_ok($sql$select tests.config('rede', jsonb_build_object('atualizado
 select tests.sair();
 select tests.entrar('rede');
 select lives_ok($sql$select tests.config('rede')$sql$, '[regras] crm: franqueadora configura origens e motivos');
+select is(tests.linhas($sql$update public.crm_config set funil =
+  '{"nomes":{"novo":"Entrada","contato":"Contato","visita":"Visita","proposta":"Proposta","ganho":"Ganho","perdido":"Perdido"},"ordem":["visita","contato","proposta"]}'
+  where id = 'rede'$sql$), 1, '[regras] crm: franqueadora edita as etapas do funil');
+select throws_ok($sql$update public.crm_config set funil = jsonb_set(funil, '{ordem}', '["visita","visita","proposta"]')
+  where id = 'rede'$sql$, '23514', null, '[regras] crm: configuração rejeita etapas repetidas');
 select tests.sair();
 select tests.entrar('eq');
+select is((select funil #>> '{nomes,novo}' from public.crm_config where id = 'rede'), 'Entrada', '[regras] crm: a unidade lê a etapa publicada');
+select is(tests.linhas($sql$update public.crm_config set funil = null where id = 'rede'$sql$), 0, '[regras] crm: equipe da unidade não edita as etapas');
 select lives_ok($sql$select tests.par('ld-n2', '{"origem":"Panfleto"}')$sql$, '[regras] crm: origem nova da rede passa a valer');
 select throws_ok($sql$update public.crm_leads set etapa = 'perdido', motivo_perda = 'Sem retorno', etapa_em = now(), fechado_em = now() where id = 'ld-n2'$sql$, '42501', null, '[regras] crm: motivo retirado da lista deixa de valer');
 select is(tests.linhas($sql$update public.crm_leads set etapa = 'contato', etapa_em = now() where id = 'ld-n1'$sql$), 1, '[regras] crm: lead antigo com origem retirada ainda anda no funil');

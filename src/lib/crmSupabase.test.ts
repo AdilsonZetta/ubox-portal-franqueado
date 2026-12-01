@@ -1,7 +1,7 @@
 // Feito por Codex (ChatGPT) + Grok Bot no Cursor (Antigravity sem cota).
 import { describe, expect, it } from 'vitest'
 import { mapAtividadeSb, mapConfigSb, mapContatoSb, mapLeadSb, mapPropostaSb } from './crmSupabase'
-import { MOTIVOS_PERDA_PADRAO, ORIGENS_PADRAO } from './crm'
+import { FUNIL_PADRAO, MOTIVOS_PERDA_PADRAO, ORIGENS_PADRAO } from './crm'
 
 const data = '2026-11-20T12:00:00Z'
 
@@ -56,9 +56,11 @@ describe('mapeadores do CRM no Supabase', () => {
 
   it('aplica os padrões quando a configuração está ausente e filtra itens legados', () => {
     expect(mapConfigSb(null)).toEqual({
-      origens: ORIGENS_PADRAO, motivosPerda: MOTIVOS_PERDA_PADRAO, atualizadoPorNome: '', atualizadoEmMs: 0,
+      origens: ORIGENS_PADRAO, motivosPerda: MOTIVOS_PERDA_PADRAO, funil: FUNIL_PADRAO, atualizadoPorNome: '', atualizadoEmMs: 0,
     })
     expect(mapConfigSb({ origens: ['Site', null], motivos_perda: ['Preço'], atualizado_em: data }))
-      .toEqual({ origens: ['Site'], motivosPerda: ['Preço'], atualizadoPorNome: '', atualizadoEmMs: Date.parse(data) })
+      .toEqual({ origens: ['Site'], motivosPerda: ['Preço'], funil: FUNIL_PADRAO, atualizadoPorNome: '', atualizadoEmMs: Date.parse(data) })
+    const funil = { nomes: { ...FUNIL_PADRAO.nomes, novo: 'Entrada' }, ordem: ['visita', 'contato', 'proposta'] }
+    expect(mapConfigSb({ funil }).funil).toEqual(funil)
   })
 })
