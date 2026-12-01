@@ -10,6 +10,35 @@ export const ETAPAS_ABERTAS: Etapa[] = ['novo', 'contato', 'visita', 'proposta']
 export const ROTULO_ETAPA: Record<Etapa, string> = {
   novo: 'Novo', contato: 'Contato', visita: 'Visita agendada', proposta: 'Proposta', ganho: 'Fechado ganho', perdido: 'Perdido',
 }
+export const ETAPAS_INTERMEDIARIAS = ['contato', 'visita', 'proposta'] as const
+type EtapaIntermediaria = (typeof ETAPAS_INTERMEDIARIAS)[number]
+export const MAX_NOME_ETAPA = 40
+
+export interface FunilCrm {
+  nomes: Record<Etapa, string>
+  ordem: readonly EtapaIntermediaria[]
+}
+
+export const FUNIL_PADRAO: FunilCrm = { nomes: ROTULO_ETAPA, ordem: ETAPAS_INTERMEDIARIAS }
+
+export function interpretarFunil(valor: unknown): FunilCrm | null {
+  if (!valor || typeof valor !== 'object' || !('nomes' in valor) || !('ordem' in valor)) return null
+  const { nomes, ordem } = valor
+  if (!nomes || typeof nomes !== 'object' || !Array.isArray(ordem) ||
+    ordem.length !== ETAPAS_INTERMEDIARIAS.length || !ETAPAS_INTERMEDIARIAS.every((etapa) => ordem.includes(etapa))) return null
+
+  const rotulos = {} as Record<Etapa, string>
+  for (const etapa of ETAPAS) {
+    const nome = (nomes as Record<string, unknown>)[etapa]
+    if (typeof nome !== 'string' || !nome.trim() || nome.trim().length > MAX_NOME_ETAPA) return null
+    rotulos[etapa] = nome.trim()
+  }
+  return { nomes: rotulos, ordem }
+}
+
+export function ordemDoFunil(funil: FunilCrm): Etapa[] {
+  return ['novo', ...funil.ordem, 'ganho', 'perdido']
+}
 
 export const TIPOS_ATIVIDADE = ['ligacao', 'whatsapp', 'visita', 'email', 'nota'] as const
 export type TipoAtividade = (typeof TIPOS_ATIVIDADE)[number]
@@ -22,6 +51,7 @@ export const ROTULO_PROPOSTA: Record<StatusProposta, string> = { enviada: 'Envia
 export interface ConfigCrm {
   origens: string[]
   motivosPerda: string[]
+  funil: FunilCrm
   atualizadoPorNome: string
   atualizadoEmMs: number
 }

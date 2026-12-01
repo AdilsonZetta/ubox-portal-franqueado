@@ -2,17 +2,18 @@ import { normalizar } from '../../lib/text'
 import { BotaoCsv } from '../../components/BotaoCsv'
 import { useMemo, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Aviso, Button, Campo, Carregando, Vazio, cx, inputClass } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { mensagemErro } from '../../lib/errors'
 import { formatarData } from '../../lib/format'
-import { ETAPAS, MAX_LISTA_CONFIG, ROTULO_ETAPA, calcularKpis, formatarReais, kpisPorUnidade, normalizarLista } from '../../lib/crm'
+import { MAX_LISTA_CONFIG, MAX_NOME_ETAPA, ROTULO_ETAPA, calcularKpis, formatarReais, interpretarFunil, kpisPorUnidade, normalizarLista, ordemDoFunil, type Etapa } from '../../lib/crm'
 import { salvarConfig } from '../../lib/crmApi'
 import { Painel } from './Crm'
 import { Numero, useCrm } from './partes'
 
 type Aba = 'rede' | 'config'
-const ROTULO_ABA: Record<Aba, string> = { rede: 'KPIs da rede', config: 'Origens e motivos' }
+const ROTULO_ABA: Record<Aba, string> = { rede: 'KPIs da rede', config: 'Configuração da rede' }
 const DIA = 86_400_000
 
 export function GestaoCrmPage() {
@@ -34,6 +35,8 @@ export function GestaoCrmPage() {
   if (ordem === 'nome') porUnidade.sort((a, b) => a.unidadeNome.localeCompare(b.unidadeNome, 'pt-BR'))
   const unidadeExibida = porUnidade.find((u) => u.unidadeId === unidade)
   const rede = calcularKpis(dados.leads, agora, desde)
+  const funil = dados.config.funil
+  const etapas = ordemDoFunil(funil)
 
   if (!user) return null
   if (!dados.carregando && !dados.gestor) return <Navigate to="/crm" replace />
@@ -76,9 +79,9 @@ export function GestaoCrmPage() {
               </select>
             </Campo>
             <BotaoCsv arquivo="crm-rede"
-              cabecalhos={['Unidade', 'Leads', 'Abertos', 'Conversão (%)', 'Dias para fechar', 'Atrasados', 'Valor ganho', ...ETAPAS.map((etapa) => ROTULO_ETAPA[etapa])]}
+              cabecalhos={['Unidade', 'Leads', 'Abertos', 'Conversão (%)', 'Dias para fechar', 'Atrasados', 'Valor ganho', ...etapas.map((etapa) => funil.nomes[etapa])]}
               linhas={porUnidade.map((u) => [u.unidadeNome, u.total, u.abertos, u.conversao, u.diasParaFechar, u.atrasados,
-                formatarReais(u.valorGanhoCentavos), ...ETAPAS.map((etapa) => u.porEtapa[etapa])])} />
+                formatarReais(u.valorGanhoCentavos), ...etapas.map((etapa) => u.porEtapa[etapa])])} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Numero rotulo="Leads na rede" valor={String(rede.total)} dica={`${porUnidade.length} unidade(s) na lista`} />
@@ -123,7 +126,7 @@ export function GestaoCrmPage() {
           {unidadeExibida ? (
             <div className="space-y-2">
               <h2 className="text-lg font-bold">{unidadeExibida.unidadeNome}</h2>
-              <Painel leads={dados.leads.filter((l) => l.unidadeId === unidade && l.criadoEmMs >= desde)} agora={agora} />
+              <Painel leads={dados.leads.filter((l) => l.unidadeId === unidade && l.criadoEmMs >= desde)} agora={agora} funil={funil} />
             </div>
           ) : null}
         </section>
@@ -139,20 +142,36 @@ function Config({ dados, ok, setOk }: { dados: ReturnType<typeof useCrm>; ok: st
   const { user } = useAuth()
   const [origens, setOrigens] = useState(dados.config.origens.join('\n'))
   const [motivos, setMotivos] = useState(dados.config.motivosPerda.join('\n'))
+  const [funil, setFunil] = useState(dados.config.funil)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
+
+  function reordenar(etapa: Etapa, direcao: -1 | 1) {
+    const ordem = [...funil.ordem]
+    const atual = ordem.findIndex((item) => item === etapa)
+    const destino = atual + direcao
+    if (atual < 0 || destino < 0 || destino >= ordem.length) return
+    const [movida] = ordem.splice(atual, 1)
+    ordem.splice(destino, 0, movida)
+    setFunil({ ...funil, ordem })
+  }
 
   async function gravar() {
     if (!user || salvando) return
     const o = normalizarLista(origens.split('\n'))
     const m = normalizarLista(motivos.split('\n'))
     if (!o.length || !m.length) { setErro('Deixe pelo menos uma origem e um motivo.'); return }
+    const etapas = interpretarFunil(funil)
+    if (!etapas) { setErro('Preencha um nome válido para cada etapa.'); return }
+    const anterior = dados.config.funil
+    const alterouFunil = etapas.ordem.some((item, i) => item !== anterior.ordem[i]) ||
+      ordemDoFunil(etapas).some((item) => etapas.nomes[item] !== anterior.nomes[item])
     setSalvando(true)
     setErro('')
     setOk('')
     try {
-      await salvarConfig(user, o, m)
-      setOk('Configuração da rede salva. Leads antigos mantêm a origem e o motivo que já tinham.')
+      await salvarConfig(user, o, m, alterouFunil ? etapas : undefined)
+      setOk('Configuração salva para todas as unidades com acesso ao CRM.')
       dados.recarregar()
     } catch (falha) {
       setErro(mensagemErro(falha))
@@ -162,16 +181,48 @@ function Config({ dados, ok, setOk }: { dados: ReturnType<typeof useCrm>; ok: st
   }
 
   return (
-    <section className="max-w-3xl space-y-3 rounded-3xl border border-line bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold">Origens e motivos de perda da rede</h2>
-      <p className="text-sm text-ink/60">Uma opção por linha, até {MAX_LISTA_CONFIG} de até 40 caracteres. As unidades escolhem destas listas.{dados.config.atualizadoEmMs ? ` Última alteração por ${dados.config.atualizadoPorNome} em ${formatarData(dados.config.atualizadoEmMs)}.` : ' Ainda no padrão da rede.'}</p>
+    <form className="max-w-3xl space-y-5 rounded-3xl border border-line bg-white p-5 shadow-sm" onSubmit={(e) => { e.preventDefault(); void gravar() }}>
       {erro ? <Aviso tom="erro"><p role="alert">{erro}</p></Aviso> : null}
-      {ok ? <Aviso tom="ok">{ok}</Aviso> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Campo label="Origens"><textarea className={inputClass} rows={9} value={origens} onChange={(e) => setOrigens(e.target.value)} /></Campo>
-        <Campo label="Motivos de perda"><textarea className={inputClass} rows={9} value={motivos} onChange={(e) => setMotivos(e.target.value)} /></Campo>
-      </div>
-      <Button type="button" onClick={() => void gravar()} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar configuração'}</Button>
-    </section>
+      {ok ? <Aviso tom="ok"><p role="status">{ok}</p></Aviso> : null}
+      <fieldset disabled={salvando} className="space-y-3">
+        <legend className="text-lg font-bold">Etapas do funil</legend>
+        <p className="text-sm text-ink/65">Os nomes valem para todas as unidades. Use as setas para mudar a ordem das etapas entre a entrada e o fechamento.</p>
+        <ol className="space-y-2">
+          {ordemDoFunil(funil).map((etapa) => {
+            const posicao = funil.ordem.findIndex((item) => item === etapa)
+            return (
+              <li key={etapa} className="flex items-end gap-2 rounded-xl bg-paper/70 p-2.5">
+                <div className="min-w-0 flex-1">
+                  <Campo label={ROTULO_ETAPA[etapa]}>
+                    <input className={inputClass} name={etapa} autoComplete="off" required maxLength={MAX_NOME_ETAPA}
+                      value={funil.nomes[etapa]} onChange={(e) => setFunil({ ...funil, nomes: { ...funil.nomes, [etapa]: e.target.value } })} />
+                  </Campo>
+                </div>
+                {posicao >= 0 ? (
+                  <div className="flex gap-1">
+                    <Button type="button" variant="secondary" aria-label={`Subir ${funil.nomes[etapa]}`} disabled={posicao === 0} onClick={() => reordenar(etapa, -1)}>
+                      <ArrowUp className="size-4" aria-hidden="true" />
+                    </Button>
+                    <Button type="button" variant="secondary" aria-label={`Descer ${funil.nomes[etapa]}`} disabled={posicao === funil.ordem.length - 1} onClick={() => reordenar(etapa, 1)}>
+                      <ArrowDown className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            )
+          })}
+        </ol>
+      </fieldset>
+      <fieldset disabled={salvando} className="space-y-3">
+        <legend className="text-lg font-bold">Origens e motivos de perda</legend>
+        <p className="text-sm text-ink/60">Uma opção por linha, até {MAX_LISTA_CONFIG} opções de até 40 caracteres.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo label="Origens"><textarea className={inputClass} rows={6} value={origens} onChange={(e) => setOrigens(e.target.value)} /></Campo>
+          <Campo label="Motivos de perda"><textarea className={inputClass} rows={6} value={motivos} onChange={(e) => setMotivos(e.target.value)} /></Campo>
+        </div>
+      </fieldset>
+      <Button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar configuração'}</Button>
+      {dados.config.atualizadoEmMs ? <p className="text-xs text-ink/65">Última alteração por {dados.config.atualizadoPorNome} em {formatarData(dados.config.atualizadoEmMs)}.</p> : null}
+    </form>
   )
 }

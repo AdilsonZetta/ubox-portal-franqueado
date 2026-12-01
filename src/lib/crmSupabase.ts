@@ -1,8 +1,8 @@
 // Feito por Codex (ChatGPT) + Grok Bot no Cursor (Antigravity sem cota).
 import {
   ETAPAS, MOTIVOS_PERDA_PADRAO, ORIGENS_PADRAO, STATUS_PROPOSTA, TIPOS_ATIVIDADE,
-  centavos, fechado, normalizarLista,
-  type Atividade, type ConfigCrm, type Contato, type Lead, type LeadForm,
+  FUNIL_PADRAO, centavos, fechado, interpretarFunil, normalizarLista,
+  type Atividade, type ConfigCrm, type Contato, type FunilCrm, type Lead, type LeadForm,
   type Proposta, type StatusProposta, type TipoAtividade,
 } from './crm'
 import type { ContatoEditavel, MudancaLead } from './crmApi'
@@ -68,6 +68,7 @@ export function mapConfigSb(linha: Record<string, unknown> | null): ConfigCrm {
   return {
     origens: origens.length ? origens : ORIGENS_PADRAO,
     motivosPerda: motivos.length ? motivos : MOTIVOS_PERDA_PADRAO,
+    funil: interpretarFunil(d.funil) ?? FUNIL_PADRAO,
     atualizadoPorNome: texto(d.atualizado_por_nome),
     atualizadoEmMs: dataSb(d.atualizado_em),
   }
@@ -114,9 +115,10 @@ export async function lerConfigSb(): Promise<ConfigCrm> {
   return mapConfigSb(data)
 }
 
-export async function salvarConfigSb(origens: string[], motivosPerda: string[]): Promise<void> {
+export async function salvarConfigSb(origens: string[], motivosPerda: string[], funil?: FunilCrm): Promise<void> {
   const { error } = await requireSupabase().from('crm_config').upsert({
     id: 'rede', origens: normalizarLista(origens), motivos_perda: normalizarLista(motivosPerda),
+    ...(funil ? { funil } : {}),
   })
   if (error) throw new Error('Não foi possível salvar a configuração do CRM.')
 }

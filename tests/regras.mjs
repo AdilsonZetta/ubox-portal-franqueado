@@ -2307,6 +2307,12 @@ await caso('crm: franqueadora não cria outro doc de configuração', assertFail
 await caso('crm: franqueado não configura a rede', assertFails(setDoc(doc(frCrm, 'crmConfig', 'rede'), cfg({ atualizadoPor: 'fr-crm', atualizadoPorNome: 'Dono Crm' }))))
 await caso('crm: rede sem o módulo não configura', assertFails(setDoc(doc(redeNoCrm, 'crmConfig', 'rede'), cfg({ atualizadoPor: 'eq-rede-nocrm', atualizadoPorNome: 'Rede Sem Crm' }))))
 await caso('crm: franqueadora configura origens e motivos', assertSucceeds(setDoc(doc(redeCrm, 'crmConfig', 'rede'), cfg())))
+const funilCrm = { nomes: { novo: 'Entrada', contato: 'Contato', visita: 'Visita', proposta: 'Proposta', ganho: 'Ganho', perdido: 'Perdido' }, ordem: ['visita', 'contato', 'proposta'] }
+await caso('crm: só a franqueadora configura as etapas para toda a rede', assertSucceeds(setDoc(doc(redeCrm, 'crmConfig', 'rede'), cfg({ funil: funilCrm }))))
+await caso('crm: a equipe da unidade lê a configuração das etapas', assertSucceeds(getDoc(doc(eqCrm, 'crmConfig', 'rede'))))
+await caso('crm: franqueado não edita as etapas da rede', assertFails(setDoc(doc(frCrm, 'crmConfig', 'rede'), cfg({ funil: funilCrm, atualizadoPor: 'fr-crm', atualizadoPorNome: 'Dono Crm' }))))
+await caso('crm: rejeita ordem de etapas repetidas', assertFails(setDoc(doc(redeCrm, 'crmConfig', 'rede'), cfg({ funil: { ...funilCrm, ordem: ['visita', 'visita', 'proposta'] } }))))
+await caso('crm: rejeita nome de etapa em branco', assertFails(setDoc(doc(redeCrm, 'crmConfig', 'rede'), cfg({ funil: { ...funilCrm, nomes: { ...funilCrm.nomes, novo: ' ' } } }))))
 await caso('crm: origem nova da rede passa a valer', assertSucceeds(criarLeadLote(eqCrm, 'ld-n2', { origem: 'Panfleto' })))
 await caso('crm: motivo retirado da lista deixa de valer', assertFails(updateDoc(doc(eqCrm, 'crmLeads', 'ld-n2'), atualCrm({ etapa: 'perdido', motivoPerda: 'Sem retorno', etapaEm: serverTimestamp(), fechadoEm: serverTimestamp() }))))
 await caso('crm: lead antigo com origem retirada ainda anda no funil', assertSucceeds(updateDoc(doc(eqCrm, 'crmLeads', 'ld-n1'), atualCrm({ etapa: 'contato', etapaEm: serverTimestamp() }))))

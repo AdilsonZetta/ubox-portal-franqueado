@@ -29,16 +29,19 @@ import {
 import { paraMillis } from './format'
 import {
   ETAPAS,
+  FUNIL_PADRAO,
   MOTIVOS_PERDA_PADRAO,
   ORIGENS_PADRAO,
   STATUS_PROPOSTA,
   TIPOS_ATIVIDADE,
   centavos,
+  interpretarFunil,
   normalizarLista,
   type Atividade,
   type ConfigCrm,
   type Contato,
   type Etapa,
+  type FunilCrm,
   type Lead,
   type LeadForm,
   type Proposta,
@@ -100,20 +103,22 @@ export async function lerConfig(): Promise<ConfigCrm> {
   return {
     origens: origens.length ? origens : ORIGENS_PADRAO,
     motivosPerda: motivos.length ? motivos : MOTIVOS_PERDA_PADRAO,
+    funil: interpretarFunil(d.funil) ?? FUNIL_PADRAO,
     atualizadoPorNome: texto(d.atualizadoPorNome),
     atualizadoEmMs: paraMillis(d.atualizadoEm),
   }
 }
 
-export async function salvarConfig(autor: Usuario, origens: string[], motivosPerda: string[]): Promise<void> {
-  if (BACKEND === 'supabase') return salvarConfigSb(origens, motivosPerda)
+export async function salvarConfig(autor: Usuario, origens: string[], motivosPerda: string[], funil?: FunilCrm): Promise<void> {
+  if (BACKEND === 'supabase') return salvarConfigSb(origens, motivosPerda, funil)
   await setDoc(doc(requireDb(), 'crmConfig', 'rede'), {
     origens: normalizarLista(origens),
     motivosPerda: normalizarLista(motivosPerda),
+    ...(funil ? { funil } : {}),
     atualizadoPor: autor.uid,
     atualizadoPorNome: autor.nome,
     atualizadoEm: serverTimestamp(),
-  })
+  }, { merge: true })
 }
 
 /** Unidade: leads (sem PII) e contatos (PII) da própria unidade, sempre com o filtro que as rules exigem. */
