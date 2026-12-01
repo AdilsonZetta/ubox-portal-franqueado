@@ -18,5 +18,8 @@ language sql immutable set search_path = '' as $$
   else false end
 $$;
 
+revoke execute on function app.crm_funil_valido(jsonb) from public, anon;
+grant execute on function app.crm_funil_valido(jsonb) to authenticated, service_role;
+
 alter table public.crm_config add column funil jsonb
   constraint crm_config_funil_valido check (funil is null or app.crm_funil_valido(funil));
